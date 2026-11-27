@@ -3,96 +3,97 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="theme-color" content="#f5f4ef">
+    <meta name="theme-color" content="#F9F8F6">
     <title>MarketPilot — Edit Profile</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cardo&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
     <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </head>
-<body data-page="profile">
+<body class="cardo-regular" data-page="profile">
 <div class="app-shell">
-    <aside class="sidebar" id="sidebar"><a class="brand" href="{{ url_for('dashboard') }}"><span
-            class="brand-mark">m<span>↗</span></span><span class="brand-copy"><strong>marketpilot</strong><small>MARKETS, IN PERSPECTIVE</small></span></a>
+    <aside class="sidebar" id="sidebar">
+        <a class="brand" href="{{ url_for('dashboard') }}">
+            <span class="brand-mark">m<span>↗</span></span>
+            <span class="brand-copy"><strong>marketpilot</strong><small>MARKETS, IN PERSPECTIVE</small></span>
+        </a>
         <div class="workspace-label">YOUR WORKSPACE</div>
-        <nav class="nav-list"><a class="nav-link" href="{{url_for('dashboard')}}"><span class="nav-icon">◫</span>Overview</a><a
-                class="nav-link" href="{{url_for('watchlist')}}"><span class="nav-icon">⌁</span>Watchlist<span class="nav-count">{{ '%02d' % tickers|length }}</span></a><a
-                class="nav-link" href="{{url_for('market_stories')}}"><span class="nav-icon">▤</span>Market stories</a><a
-                class="nav-link" href="{{url_for('pricing')}}"><span class="nav-icon">₹</span>Pricing</a><a class="nav-link"
-                                                                                                  href="{{url_for('broker_connection')}}"><span
-                class="nav-icon">⌘</span>Broker connection<span class="online-dot"></span></a><a class="nav-link active" href="{{ url_for('profile', user_id=session['user_id']) }}">
-    <span class="nav-icon">♙</span>Profile
-</a>
+        <nav class="nav-list">
+            <a class="nav-link" href="{{ url_for('dashboard') }}"><span class="nav-icon">◫</span>Overview</a>
+            <a class="nav-link" href="{{ url_for('watchlist') }}"><span class="nav-icon">⌁</span>Watchlist<span class="nav-count">{{ '%02d' % tickers|length }}</span></a>
+            <a class="nav-link" href="{{ url_for('market_stories') }}"><span class="nav-icon">▤</span>Market stories</a>
+            <a class="nav-link" href="{{ url_for('pricing') }}"><span class="nav-icon">₹</span>Pricing</a>
+            <a class="nav-link" href="{{ url_for('broker_connection') }}"><span class="nav-icon">⌘</span>Broker connection<span class="online-dot"></span></a>
+            <a class="nav-link active" href="{{ url_for('profile', user_id=session['user_id']) }}"><span class="nav-icon">♙</span>Profile</a>
         </nav>
         <div class="sidebar-bottom">
-            <div class="help-card"><span class="help-icon">✦</span>
-                <div><strong>Your profile</strong>
-                    <p>Keep your account details up to date.</p></div>
-            </div>
             <a class="user-chip" href="{{ url_for('profile', user_id=session['user_id']) }}">
-                <span class="avatar">{{users.username.split()[0][0]}}{% if users.username.split()|length > 1 %}{{users.username.split()[1][0]}}{% endif %}</span>
-                <span class="user-info"><strong>{{users.username}}</strong><small>Personal workspace</small></span><span
-                    class="more">···</span></a></div>
+                <span class="avatar">{{ users.username.split()[0][0] }}{% if users.username.split()|length > 1 %}{{ users.username.split()[1][0] }}{% endif %}</span>
+                <span class="user-info"><strong>{{ users.username }}</strong><small>Personal workspace</small></span>
+                <span class="more">···</span>
+            </a>
+        </div>
     </aside>
+
     <main class="main-area">
         <header class="topbar">
-            <button class="mobile-menu icon-button" id="menuToggle">☰</button>
+            <button class="mobile-menu icon-button" id="menuToggle" aria-label="Open navigation">☰</button>
             <div class="breadcrumb"><span>Workspace</span><b>/</b><strong>Edit profile</strong></div>
             <div class="top-actions">
-                <button class="icon-button theme-button" id="themeToggle"><span id="themeGlyph">☾</span></button>
                 {% if 'user_id' in session %}
-<a class="text-button top-login" href="{{ url_for('logout') }}">Sign out</a>
-{% else %}
-<a class="text-button top-login" href="{{ url_for('auth') }}">Sign in</a>
-{% endif %}
+                <a class="text-button top-login" href="{{ url_for('logout') }}">Sign out</a>
+                {% else %}
+                <a class="text-button top-login" href="{{ url_for('auth') }}">Sign in</a>
+                {% endif %}
             </div>
         </header>
+
         <div class="page-content">
             <section class="view active">
-                <div class="page-intro"><p class="eyebrow">ACCOUNT DETAILS</p>
+                <div class="page-intro">
+                    <p class="eyebrow">ACCOUNT DETAILS</p>
                     <h1>Edit profile</h1>
-                    <p class="subheading">Update the details associated with your workspace.</p></div>
+                    <p class="subheading">Update the details associated with your workspace.</p>
+                </div>
+
                 <article class="panel profile-panel">
-                    <div class="profile-identity"><span class="avatar avatar-large" id="profileAvatar">{{users.username.split()[0][0]}}{{users.username.split()[1][0]}}</span>
-                        <div><h2 id="profileHeading">{{users.username}}</h2>
-                            <p>Personal workspace</p></div>
+                    <div class="profile-identity">
+                        <span class="avatar avatar-large" id="profileAvatar">{{ users.username.split()[0][0] }}{% if users.username.split()|length > 1 %}{{ users.username.split()[1][0] }}{% endif %}</span>
+                        <div>
+                            <h2 id="profileHeading">{{ users.username }}</h2>
+                            <p>Personal workspace</p>
+                        </div>
                     </div>
 
-<form method="POST" action="{{ url_for('profile', user_id=session['user_id']) }}">
-    <div class="form-grid">
-        <label class="field-label">
-            Display name
-            <input name="username" value="{{ users.username }}">
-        </label>
-
-        <label class="field-label">
-            Email address
-            <input name="email" type="email" value="{{ users.email }}">
-        </label>
-
-        <label class="field-label">
-            Phone number
-            <input name="phone" type="tel">
-        </label>
-    </div>
-
-    <div class="save-row">
-        <button class="button button-primary" type="submit">
-            Save profile
-        </button>
-    </div>
-
-</form>
+                    <form method="POST" action="{{ url_for('profile', user_id=session['user_id']) }}">
+                        <div class="form-grid">
+                            <label class="field-label">
+                                Display name
+                                <input name="username" value="{{ users.username }}">
+                            </label>
+                            <label class="field-label">
+                                Email address
+                                <input name="email" type="email" value="{{ users.email }}">
+                            </label>
+                            <label class="field-label">
+                                Phone number
+                                <input name="phone" type="tel">
+                            </label>
+                        </div>
+                        <div class="save-row">
+                            <button class="button button-primary" type="submit">Save profile</button>
+                        </div>
+                    </form>
                 </article>
             </section>
         </div>
     </main>
 </div>
+
 <div class="toast" id="toast" role="status"><span>✳</span>
     <div><strong id="toastTitle"></strong><small id="toastText"></small></div>
-    <button id="toastClose">×</button>
+    <button id="toastClose" aria-label="Dismiss">×</button>
 </div>
 </body>
 </html>

@@ -1,4 +1,3 @@
-
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
@@ -40,43 +39,10 @@ function displayDate() {
     }
 }
 
-/* Theme Management */
-
-function setTheme() {
-    const dark = document.documentElement.dataset.theme === 'dark';
-
-    const glyph = $('#themeGlyph');
-
-    if (glyph) {
-        glyph.textContent = dark ? '☀' : '☾';
-    }
-
-    const toggle = $('#themeToggle');
-
-    if (toggle) {
-        toggle.setAttribute(
-            'aria-label',
-            dark ? 'Switch to light theme' : 'Switch to dark theme'
-        );
-    }
-
-    const meta = $('meta[name="theme-color"]');
-
-    if (meta) {
-        meta.content = dark ? '#000000' : '#f5f4ef';
-    }
-}
-
-const preferredTheme = safeGet('marketpilot-theme');
-
-if (preferredTheme) {
-    document.documentElement.dataset.theme = preferredTheme;
-}
-
-setTheme();
+/* Enforce Light Theme */
+document.documentElement.dataset.theme = 'light';
 
 /* Toast Notifications */
-
 function showToast(title, message) {
     const toast = $('#toast');
 
@@ -95,7 +61,6 @@ function showToast(title, message) {
 }
 
 /* Activity Logging */
-
 function logActivity(title, detail) {
     const panel = $('#activityPanel');
 
@@ -104,9 +69,7 @@ function logActivity(title, detail) {
     $('#activityEmpty')?.remove();
 
     const row = document.createElement('div');
-
     row.className = 'activity-row';
-
     row.innerHTML = `
         <span class="activity-icon sync">✳</span>
         <div class="activity-main">
@@ -124,7 +87,6 @@ function logActivity(title, detail) {
 }
 
 /* Modal Openers */
-
 function openGtt(symbol, currentPrice = 0) {
     const dialog = $('#gttModal');
 
@@ -151,13 +113,11 @@ function openGtt(symbol, currentPrice = 0) {
 }
 
 /* Page Initializers */
-
 function initOverview() {
     displayDate();
 }
 
 function initWatchlist() {
-
     $('#stockSearch')?.addEventListener('input', e => {
         const term = e.target.value.toLowerCase();
 
@@ -171,14 +131,7 @@ function initWatchlist() {
     });
 }
 
-/*
-    PROFILE:
-    Profile editing is handled by Flask + Jinja + SQLAlchemy.
-    No JavaScript profile editing or localStorage functionality.
-*/
-
 function initPricing() {
-
     const selected = safeGet('marketpilot-plan', 'Nidhi');
 
     $$('[data-plan]').forEach(button => {
@@ -190,7 +143,6 @@ function initPricing() {
 
     $$('[data-plan]').forEach(button => {
         button.addEventListener('click', () => {
-
             safeSet('marketpilot-plan', button.dataset.plan);
 
             $$('[data-plan]').forEach(item => {
@@ -201,21 +153,16 @@ function initPricing() {
             button.textContent = `Selected: ${button.dataset.plan}`;
             button.classList.add('selected-plan');
 
-            showToast(
-                `${button.dataset.plan} selected`,
-                'Plan selection updated.'
-            );
+            showToast(`${button.dataset.plan} selected`, 'Plan selection updated.');
         });
     });
 }
 
 function initAuth() {
-
     const tabs = $$('.auth-tabs [data-auth-mode]');
 
     tabs.forEach(tab => {
         tab.addEventListener('click', () => {
-
             const signup = tab.dataset.authMode === 'signup';
 
             tabs.forEach(t => {
@@ -246,20 +193,15 @@ function initAuth() {
 }
 
 /* Global Event Listeners */
-
 document.addEventListener('click', e => {
-
     const close = e.target.closest('[data-close]');
-
     if (close) {
         $(`#${close.dataset.close}`)?.close();
         return;
     }
 
     const predict = e.target.closest('[data-predict]');
-
     if (predict) {
-
         const symbol = predict.dataset.predict;
         const row = predict.closest('.full-stock-row');
         const resultBox = row?.querySelector('.prediction-result');
@@ -267,34 +209,24 @@ document.addEventListener('click', e => {
         if (resultBox) {
             resultBox.removeAttribute('hidden');
             predict.textContent = 'Refresh';
-
-            showToast(
-                'Model prediction',
-                `Updated estimates for ${symbol}.`
-            );
+            showToast('Model prediction', `Updated estimates for ${symbol}.`);
         }
-
         return;
     }
 
     const setup = e.target.closest('[data-setup]');
-
     if (setup) {
-
         const symbol = setup.dataset.setup;
         const row = setup.closest('.full-stock-row');
         const priceText = row?.querySelector('.stock-quote strong')?.textContent;
 
         openGtt(symbol, numericPrice(priceText));
-
         return;
     }
 });
 
 /* GTT Switch */
-
 document.addEventListener('change', e => {
-
     if (!e.target.matches('.gtt-switch')) return;
 
     const row = e.target.closest('[data-symbol]');
@@ -303,27 +235,19 @@ document.addEventListener('change', e => {
     if (!symbol) return;
 
     if (e.target.checked) {
-
         e.target.checked = false;
-
         const priceText = row.querySelector('.stock-quote strong')?.textContent;
-
         openGtt(symbol, numericPrice(priceText));
-
     } else {
-
         showToast('GTT paused', `${symbol} alert turned off.`);
     }
 });
 
 /* GTT Form Submission */
-
 $('#gttForm')?.addEventListener('submit', e => {
-
     e.preventDefault();
 
     const symbol = window.pendingGttSymbol;
-
     if (!symbol) return;
 
     const trigger = Number($('#gttTrigger').value);
@@ -361,40 +285,22 @@ $('#gttForm')?.addEventListener('submit', e => {
     showToast('GTT setup saved', `${symbol} alert is set.`);
 });
 
-/* Theme Toggle */
-
-$('#themeToggle')?.addEventListener('click', () => {
-
-    document.documentElement.dataset.theme =
-        document.documentElement.dataset.theme === 'dark'
-            ? 'light'
-            : 'dark';
-
-    safeSet('marketpilot-theme', document.documentElement.dataset.theme);
-
-    setTheme();
-});
-
 /* Sidebar */
-
 $('#menuToggle')?.addEventListener('click', () => {
     $('#sidebar')?.classList.toggle('open');
 });
 
 /* Toast Close */
-
 $('#toastClose')?.addEventListener('click', () => {
     $('#toast')?.classList.remove('show');
 });
 
 /* Broker Connection */
-
 $('#refreshToken')?.addEventListener('click', () => {
     showToast('Broker connection', 'Status verified.');
 });
 
 /* Page Initialization */
-
 const page = document.body.dataset.page;
 
 if (page === 'overview') initOverview();
@@ -402,4 +308,73 @@ if (page === 'watchlist') initWatchlist();
 if (page === 'pricing') initPricing();
 if (page === 'auth') initAuth();
 
-// No JavaScript routing or profile initialization.
+let nseSymbolsCache = null;
+
+async function loadNseSymbols() {
+    if (nseSymbolsCache) return nseSymbolsCache;
+    try {
+        const res = await fetch("/static/data/nse_symbols.json");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        nseSymbolsCache = await res.json();
+    } catch (err) {
+        console.error("Failed to load NSE symbols:", err);
+        nseSymbolsCache = [];
+    }
+    return nseSymbolsCache;
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const input = document.getElementById("newSymbol");
+    const dropdown = document.getElementById("symbol-suggestions");
+    if (!input || !dropdown) return;
+
+    // Preload JSON when user clicks into the input
+    input.addEventListener("focus", loadNseSymbols);
+
+    input.addEventListener("input", async () => {
+        const query = input.value.trim().toUpperCase();
+        if (!query) {
+            dropdown.hidden = true;
+            dropdown.innerHTML = "";
+            return;
+        }
+
+        const symbols = await loadNseSymbols();
+
+        // Show exact ticker prefix matches first, then company name matches
+        const prefixMatches = symbols.filter((s) => s.symbol.startsWith(query));
+        const nameMatches = symbols.filter(
+            (s) => !s.symbol.startsWith(query) && s.name.toUpperCase().includes(query)
+        );
+        const matches = [...prefixMatches, ...nameMatches].slice(0, 7);
+
+        if (!matches.length) {
+            dropdown.hidden = true;
+            return;
+        }
+
+        dropdown.innerHTML = matches
+            .map(
+                (item) => `
+                <li data-symbol="${item.symbol}">
+                    <strong>${item.symbol}</strong>
+                    <span>${item.name}</span>
+                </li>`
+            )
+            .join("");
+        dropdown.hidden = false;
+    });
+
+    dropdown.addEventListener("click", (e) => {
+        const li = e.target.closest("li[data-symbol]");
+        if (!li) return;
+        input.value = li.dataset.symbol;
+        dropdown.hidden = true;
+    });
+
+    document.addEventListener("click", (e) => {
+        if (!e.target.closest(".symbol-autocomplete-wrapper")) {
+            dropdown.hidden = true;
+        }
+    });
+});

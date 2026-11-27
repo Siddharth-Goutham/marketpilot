@@ -3,19 +3,19 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f5f4ef">
+    <meta name="theme-color" content="#F9F8F6">
     <title>MarketPilot — Overview</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cardo&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
     <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </head>
-<body data-page="overview">
+<body class="cardo-regular" data-page="overview">
 <div class="app-shell">
     <aside class="sidebar" id="sidebar">
         <a class="brand" href="{{ url_for('dashboard') }}">
             <span class="brand-mark">m<span>↗</span></span>
-            <!-- Restored to a single line to match the Watchlist sidebar perfectly -->
             <span class="brand-copy"><strong>marketpilot</strong><small>MARKETS, IN PERSPECTIVE</small></span>
         </a>
         <div class="workspace-label">YOUR WORKSPACE</div>
@@ -25,30 +25,22 @@
             <a class="nav-link" href="{{ url_for('market_stories') }}"><span class="nav-icon">▤</span>Market stories</a>
             <a class="nav-link" href="{{ url_for('pricing') }}"><span class="nav-icon">₹</span>Pricing</a>
             <a class="nav-link" href="{{ url_for('broker_connection') }}"><span class="nav-icon">⌘</span>Broker connection<span class="online-dot"></span></a>
-            <a class="nav-link" href="{{ url_for('profile', user_id=session['user_id']) }}"><span class="nav-icon">♙</span>Profile
-</a>
+            <a class="nav-link" href="{{ url_for('profile', user_id=session['user_id']) }}"><span class="nav-icon">♙</span>Profile</a>
         </nav>
         <div class="sidebar-bottom">
-            <div class="help-card"><span class="help-icon">✦</span>
-                <div><strong>A calmer way to invest</strong>
-                    <p>Your daily brief is ready when you are.</p><a href="{{ url_for('market_stories') }}">Read today’s stories <span>↗</span></a>
-                </div>
-            </div>
             <a class="user-chip" href="{{ url_for('profile', user_id=session['user_id']) }}">
-                <span class="avatar">{{users.username.split()[0][0]}}{{users.username.split()[1][0]}}</span>
-                <span class="user-info"><strong>{{users.username}}</strong><small>Personal workspace</small></span>
+                <span class="avatar">{{ users.username.split()[0][0] }}{% if users.username.split()|length > 1 %}{{ users.username.split()[1][0] }}{% endif %}</span>
+                <span class="user-info"><strong>{{ users.username }}</strong><small>Personal workspace</small></span>
                 <span class="more">···</span>
             </a>
         </div>
     </aside>
+
     <main class="main-area">
         <header class="topbar">
             <button class="mobile-menu icon-button" id="menuToggle" aria-label="Open navigation">☰</button>
-            <!-- Simplified to flat text to prevent flex-gap jumping between pages -->
-            <div class="breadcrumb">Workspace / <strong>Overview</strong></div>
+            <div class="breadcrumb"><span>Workspace</span><b>/</b><strong>Overview</strong></div>
             <div class="top-actions">
-                <span class="market-status"><i></i><span>Market open</span></span>
-                <button class="icon-button theme-button" id="themeToggle" aria-label="Switch color theme"><span id="themeGlyph">☾</span></button>
                 {% if 'user_id' in session %}
                 <a class="text-button top-login" href="{{ url_for('logout') }}">Sign out</a>
                 {% else %}
@@ -56,104 +48,65 @@
                 {% endif %}
             </div>
         </header>
+
         <div class="page-content">
             <section class="view active">
-                <div class="welcome-row" style="margin-top: 2px; margin-bottom: 26px;">
+                <div class="welcome-row">
                     <div>
                         <p class="eyebrow"><span id="todayDate"></span> <span class="eyebrow-dot">·</span> YOUR MARKET, IN PERSPECTIVE</p>
-                        <h1>Good {{ parts_of_day }}, {{ user }}<span class="wave">✳</span></h1>
+                        <h1>Good {{ parts_of_day }}, {{ user }}</h1>
                         <p class="subheading">A little clarity for the decisions ahead.</p>
                     </div>
-                    <a class="button button-soft" href="{{ url_for('market_stories') }}">✦ &nbsp;Read market stories</a>
-                </div>
-
-                <div class="market-banner">
-                    <div class="market-symbol">N</div>
-                    <div><strong>NIFTY 50</strong><span>Demo market overview</span></div>
-                    <div class="market-index"><strong>Market data unavailable</strong><span class="market-note"><i></i> Connect a data source</span></div>
-                </div>
-
-                <div class="section-heading">
-                    <div>
-                        <h2>Your portfolio at a glance</h2>
-                        <p>Track the companies you choose to follow.</p>
-                    </div>
-
+                    <a class="button button-soft" href="{{ url_for('market_stories') }}">✦ Read market stories</a>
                 </div>
 
                 <div class="metric-grid">
                     <article class="metric-card">
                         <div class="metric-top"><span>Watchlist value</span><span class="metric-icon">↗</span></div>
                         <strong class="metric-value" id="watchlistValue">₹0.00</strong>
-                        <div class="metric-foot"><span class="positive" id="watchlistChange">₹0 today</span><span>across <b id="dashboardStockCount">0</b> stocks</span></div>
+                        <div class="metric-foot"><span class="positive" id="watchlistChange">₹0 today</span><span>across <b id="dashboardStockCount">{{ tickers_list|length }}</b> stocks</span></div>
                     </article>
                     <article class="metric-card">
                         <div class="metric-top"><span>Today’s return</span><span class="metric-icon">◷</span></div>
                         <strong class="metric-value positive" id="watchlistReturn">₹0.00</strong>
                         <div class="metric-foot"><span class="positive">0.00%</span><span>watchlist movement</span></div>
-                        <div class="metric-caption">Your tracked performance will appear here.</div>
                     </article>
                     <article class="metric-card">
                         <div class="metric-top"><span>Model outlook</span><span class="metric-icon">✳</span></div>
                         <strong class="metric-value"><span id="positiveSetupCount">0</span> <small>positive setups</small></strong>
-                        <div class="metric-foot"><span class="positive" id="topPrediction">Add a stock to see predictions</span></div>
-                        <div class="metric-caption">A probability estimate, not a promise.</div>
+                        <div class="metric-foot"><span id="topPrediction">Probability estimate</span></div>
                     </article>
                 </div>
 
-                <div class="dashboard-grid">
-                    <article class="panel watch-panel">
-                        <div class="panel-header">
-                            <div>
-                                <h2>On your watchlist</h2>
-                                <p>The companies you’re keeping an eye on.</p>
-                            </div>
-                            <a class="text-button" href="{{ url_for('watchlist') }}">View watchlist <span>→</span></a>
+                <article class="panel watch-panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2>On your watchlist</h2>
+                            <p>The companies you’re keeping an eye on.</p>
                         </div>
-                        <div class="stock-list" id="overviewStocks">
-                            {% for ticker in tickers_list %}
-                            <div class="stock-row">
-                                <div class="stock-name"><span class="stock-monogram">{{ ticker.ticker[:2]}}</span><span><strong>{{ticker.ticker}}</strong><small>{{ticker.ticker}}</small></span></div>
-                                <div class="stock-quote"><strong>₹1,847.20</strong><small class="positive">+1.84%</small></div>
-                                <div class="prediction-cell"><span class="prediction-pill upside">Positive</span><small>78% model confidence</small></div>
-                                <div class="gtt-control"><span class="status-pill">{{'GTT on' if ticker.auto_execute else 'GTT off' }}</span></div>
+                        <a class="text-button" href="{{ url_for('watchlist') }}">View watchlist →</a>
+                    </div>
+                    <div class="stock-list" id="overviewStocks">
+                        {% for ticker in tickers_list %}
+                        <div class="stock-row">
+                            <div class="stock-name">
+                                <span class="stock-monogram">{{ ticker.ticker[:2] }}</span>
+                                <span><strong>{{ ticker.ticker }}</strong><small>{{ ticker.ticker }}</small></span>
                             </div>
-                            {%endfor%}
-
+                            <div class="stock-quote"><strong>₹1,847.20</strong><small class="positive">+1.84%</small></div>
+                            <div class="prediction-cell"><span class="prediction-pill upside">Positive</span><small>78% confidence</small></div>
+                            <div class="gtt-control"><span class="status-pill">{{ 'GTT on' if ticker.auto_execute else 'GTT off' }}</span></div>
                         </div>
-                    </article>
-                    <div class="right-stack">
-                        <article class="insight-card">
-                            <div class="insight-heading"><span class="insight-spark">✳</span><span id="insightLabel">MODEL OUTLOOK</span></div>
-                            <h3 id="insightTitle">Your watchlist is ready</h3>
-                            <p id="insightText">Add a company to see its model outlook and market context here.</p>
-                            <a id="insightButton" class="text-button" href="{{ url_for('market_stories') }}" hidden>See today’s stories <span>→</span></a>
-                            <span class="insight-orb orb-one"></span><span class="insight-orb orb-two"></span>
-                        </article>
-                        <article class="connection-card">
-                            <div class="connection-icon">↔</div>
-                            <div class="connection-copy"><strong>Your broker connection</strong><span>Review connection details</span></div>
-                            <a class="connected-check" href="{{ url_for('broker_connection') }}">→</a>
-                        </article>
+                        {% else %}
+                        <div class="empty-state">No stocks on your watchlist yet.</div>
+                        {% endfor %}
                     </div>
-                </div>
-
-                <div class="section-heading recent-heading">
-                    <div>
-                        <h2>Recent activity</h2>
-                        <p>Updates from your workspace.</p>
-                    </div>
-                </div>
-
-                <article class="panel activity-panel" id="activityPanel">
-                    <div class="empty-state" id="activityEmpty">Your activity will appear here after you add a stock or set up an alert.</div>
                 </article>
-
-                <p class="disclaimer">Demo interface. Market data and model estimates are not live financial advice.</p>
             </section>
         </div>
     </main>
 </div>
+
 <div class="toast" id="toast" role="status"><span>✳</span>
     <div><strong id="toastTitle"></strong><small id="toastText"></small></div>
     <button id="toastClose" aria-label="Dismiss">×</button>

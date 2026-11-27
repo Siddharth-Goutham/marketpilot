@@ -3,15 +3,15 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="theme-color" content="#f5f4ef">
+    <meta name="theme-color" content="#F9F8F6">
     <title>MarketPilot — Watchlist</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cardo&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
     <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </head>
-<body data-page="watchlist">
+<body class="cardo-regular" data-page="watchlist">
 <div class="app-shell">
     <aside class="sidebar" id="sidebar">
         <a class="brand" href="{{ url_for('dashboard') }}">
@@ -28,21 +28,11 @@
             <a class="nav-link" href="{{ url_for('market_stories') }}"><span class="nav-icon">▤</span>Market stories</a>
             <a class="nav-link" href="{{ url_for('pricing') }}"><span class="nav-icon">₹</span>Pricing</a>
             <a class="nav-link" href="{{ url_for('broker_connection') }}"><span class="nav-icon">⌘</span>Broker connection<span class="online-dot"></span></a>
-           <a class="nav-link" href="{{ url_for('profile', user_id=session['user_id']) }}"><span class="nav-icon">♙</span>Profile
-</a>
+            <a class="nav-link" href="{{ url_for('profile', user_id=session['user_id']) }}"><span class="nav-icon">♙</span>Profile</a>
         </nav>
         <div class="sidebar-bottom">
-            <div class="help-card">
-                <span class="help-icon">✦</span>
-                <div>
-                    <strong>A calmer way to invest</strong>
-                    <p>Your daily brief is ready when you are.</p>
-                    <a href="{{ url_for('market_stories') }}">Read today’s stories ↗</a>
-                </div>
-            </div>
             <a class="user-chip" href="{{ url_for('profile', user_id=session['user_id']) }}">
-
-                <span class="avatar">{{users.username.split()[0][0]}}{% if users.username.split()|length > 1 %}{{users.username.split()[1][0]}}{% endif %}</span>
+                <span class="avatar">{{ users.username.split()[0][0] }}{% if users.username.split()|length > 1 %}{{ users.username.split()[1][0] }}{% endif %}</span>
                 <span class="user-info"><strong>{{ users.username }}</strong><small>Personal workspace</small></span>
                 <span class="more">···</span>
             </a>
@@ -54,13 +44,12 @@
             <button class="mobile-menu icon-button" id="menuToggle" aria-label="Open navigation">☰</button>
             <div class="breadcrumb"><span>Workspace</span><b>/</b><strong>Watchlist</strong></div>
             <div class="top-actions">
-                <span class="market-status"><i></i><span>Market open</span></span>
-                <button class="icon-button theme-button" id="themeToggle" aria-label="Switch color theme"><span id="themeGlyph">☾</span></button>
-{% if 'user_id' in session %}
-<a class="text-button top-login" href="{{ url_for('logout') }}">Sign out</a>
-{% else %}
-<a class="text-button top-login" href="{{ url_for('auth') }}">Sign in</a>
-{% endif %}            </div>
+                {% if 'user_id' in session %}
+                <a class="text-button top-login" href="{{ url_for('logout') }}">Sign out</a>
+                {% else %}
+                <a class="text-button top-login" href="{{ url_for('auth') }}">Sign in</a>
+                {% endif %}
+            </div>
         </header>
 
         <div class="page-content">
@@ -90,55 +79,49 @@
                     </div>
 
                     <div id="watchRows">
-    {% for tickers in tickers_list %}
-    <div class="full-stock-row" data-symbol="{{ tickers.ticker }}">
-        <div class="stock-name">
-            <span class="stock-monogram">{{ tickers.ticker[:2] if tickers.ticker else 'NA' }}</span>
-            <span>
-                <strong>{{ tickers.ticker }}</strong>
-                <small>{{ tickers.symbol }}</small>
-            </span>
-        </div>
-        <div class="stock-quote">
-            <strong>₹1,847.20</strong>
-            <small class="positive">+1.84%</small>
-        </div>
-        <div class="stock-quote">
-            <strong class="positive">+1.84%</strong>
-            <small>today</small>
-        </div>
-        <div class="prediction-cell">
-            <button class="predict-button" data-predict="{{ tickers.ticker }}">Predict</button>
-            <div class="prediction-result" hidden>
-                <strong>₹1,869.35</strong>
-                <small>estimated next-day · 78%</small>
-            </div>
-        </div>
-        <div class="gtt-control">
-            <label class="stock-switch-wrap table-toggle" title="Toggle GTT">
-                <span>GTT</span>
-                <input type="checkbox" class="switch gtt-switch" {% if tickers.auto_execute %}checked{% endif %} aria-label="GTT alert for {{ tickers.ticker }}">
-            </label>
-            <small class="gtt-summary">Buy below ₹1,820.00 · 10 qty</small>
-        </div>
-        <div class="row-actions">
-            <button class="setup-button" data-setup="{{ tickers.ticker }}">Edit</button>
-            <form method="POST" action="{{ url_for('delete_stock', ticker=tickers.ticker) }}" style="display:inline;">
-                <button class="remove-button" type="submit" aria-label="Remove {{ tickers.ticker }}">Remove</button>
-            </form>
-        </div>
-    </div>
-    {% else %}
-    <!-- This renders ONLY if tickers_list has 0 items -->
-    <div class="empty-state">No stocks added. Click "Add a company" to get started.</div>
-    {% endfor %}
-</div>
+                        {% for tickers in tickers_list %}
+                        <div class="full-stock-row" data-symbol="{{ tickers.ticker }}">
+                            <div class="stock-name">
+                                <span class="stock-monogram">{{ tickers.ticker[:2] if tickers.ticker else 'NA' }}</span>
+                                <span>
+                                    <strong>{{ tickers.ticker }}</strong>
+                                    <small>{{ tickers.symbol }}</small>
+                                </span>
+                            </div>
+                            <div class="stock-quote">
+                                <strong>₹1,847.20</strong>
+                                <small class="positive">+1.84%</small>
+                            </div>
+                            <div class="stock-quote">
+                                <strong class="positive">+1.84%</strong>
+                                <small>today</small>
+                            </div>
+                            <div class="prediction-cell">
+                                <button class="predict-button" data-predict="{{ tickers.ticker }}">Predict</button>
+                                <div class="prediction-result" hidden>
+                                    <strong></strong>
+                                    <small></small>
+                                </div>
+                            </div>
+                            <div class="gtt-control">
+                                <label class="stock-switch-wrap table-toggle" title="Toggle GTT">
+                                    <span>GTT</span>
+                                    <input type="checkbox" class="switch gtt-switch" {% if tickers.auto_execute %}checked{% endif %} aria-label="GTT alert for {{ tickers.ticker }}">
+                                </label>
+                                <small class="gtt-summary">Buy below ₹1,820.00 · 10 qty</small>
+                            </div>
+                            <div class="row-actions">
+                                <button class="setup-button" data-setup="{{ tickers.ticker }}">Edit</button>
+                                <form method="POST" action="{{ url_for('delete_stock', ticker=tickers.ticker) }}" style="display:inline;">
+                                    <button class="remove-button" type="submit" aria-label="Remove {{ tickers.ticker }}">Remove</button>
+                                </form>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="empty-state">No stocks added. Click "Add a company" to get started.</div>
+                        {% endfor %}
+                    </div>
                 </article>
-
-                <div class="note-card">
-                    <span>✳</span>
-                    <p><strong>GTT setup:</strong> Use Predict to see the model’s estimated price, then set or adjust your trigger and limit prices manually. Predictions are estimates, not guarantees.</p>
-                </div>
             </section>
         </div>
     </main>
@@ -156,9 +139,12 @@
         <span class="modal-icon">＋</span>
         <p class="eyebrow">GROW YOUR WATCHLIST</p>
         <h2>Add a company</h2>
-        <p>Enter a symbol and, if you have it, a current price to enable a demo prediction.</p>
+        <p>Enter a symbol to track it in your workspace.</p>
         <label class="field-label">Company or NSE symbol
-            <input name="company_name" id="newSymbol" placeholder="e.g. INFY" required>
+            <div class="symbol-autocomplete-wrapper" style="position: relative;">
+                <input name="company_name" id="newSymbol" placeholder="e.g. INFY" autocomplete="off" required>
+                <ul id="symbol-suggestions" class="symbol-dropdown" hidden></ul>
+            </div>
         </label>
         <div class="modal-actions">
             <button type="button" class="button button-soft" data-close="addModal">Cancel</button>

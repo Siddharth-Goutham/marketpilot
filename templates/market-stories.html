@@ -3,64 +3,15 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="theme-color" content="#f5f4ef">
+    <meta name="theme-color" content="#F9F8F6">
     <title>MarketPilot — Market Stories</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cardo&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
-    <style>
-        .company-article time {
-            display: block;
-            max-width: 100%;
-            color: var(--muted);
-            font-size: 11px;
-            line-height: 1.45;
-            text-align: right;
-            white-space: nowrap;
-        }
-        .company-article {
-            position: relative;
-            cursor: pointer;
-        }
-        .company-news-head {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-        .summarize-button {
-            margin-left: auto;
-            flex: 0 0 auto;
-            padding: 9px 14px;
-            border: 1px solid var(--line);
-            border-radius: 10px;
-            background: var(--surface-2, transparent);
-            color: var(--text);
-            font: inherit;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        .company-article > strong > a::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-        }
-        .company-article:focus-within {
-            outline: 2px solid var(--accent);
-            outline-offset: -2px;
-        }
-        @media (max-width: 720px) {
-            .company-article time {
-                font-size: 10px;
-                text-align: left;
-                white-space: normal;
-            }
-        }
-    </style>
     <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </head>
-<body data-page="news">
+<body class="cardo-regular" data-page="news">
 <div class="app-shell">
     <aside class="sidebar" id="sidebar">
         <a class="brand" href="{{ url_for('dashboard') }}">
@@ -77,23 +28,19 @@
             <a class="nav-link" href="{{ url_for('profile', user_id=session['user_id']) }}"><span class="nav-icon">♙</span>Profile</a>
         </nav>
         <div class="sidebar-bottom">
-            <div class="help-card"><span class="help-icon">✦</span>
-                <div><strong>One company at a time</strong>
-                    <p>Stories are grouped by the stock you follow.</p><a href="{{ url_for('watchlist') }}">Manage watchlist ↗</a>
-                </div>
-            </div>
             <a class="user-chip" href="{{ url_for('profile', user_id=session['user_id']) }}">
                 <span class="avatar">{{ users.username.split()[0][0] }}{% if users.username.split()|length > 1 %}{{ users.username.split()[1][0] }}{% endif %}</span>
-                <span class="user-info"><strong>{{ users.username }}</strong><small>Personal workspace</small></span><span class="more">···</span>
+                <span class="user-info"><strong>{{ users.username }}</strong><small>Personal workspace</small></span>
+                <span class="more">···</span>
             </a>
         </div>
     </aside>
+
     <main class="main-area">
         <header class="topbar">
             <button class="mobile-menu icon-button" id="menuToggle" aria-label="Open navigation">☰</button>
             <div class="breadcrumb"><span>Workspace</span><b>/</b><strong>Market stories</strong></div>
-            <div class="top-actions"><span class="market-status"><i></i><span>Market open</span></span>
-                <button class="icon-button theme-button" id="themeToggle" aria-label="Switch color theme"><span id="themeGlyph">☾</span></button>
+            <div class="top-actions">
                 {% if 'user_id' in session %}
                 <a class="text-button top-login" href="{{ url_for('logout') }}">Sign out</a>
                 {% else %}
@@ -111,7 +58,6 @@
                 </div>
 
                 <div class="individual-news-list" id="individualNewsStatic">
-
                     {% for stock in tickers %}
                     <article class="panel company-news-card" id="{{ stock.ticker }}">
                         <div class="company-news-head">
@@ -126,12 +72,10 @@
                                 <article class="company-article">
                                     <span class="article-tone {{ news.sentiment_label|lower if news.sentiment_label else 'neutral' }}">{{ stock.ticker }}</span>
                                     <strong>
-                                        <a href="{{ news.link }}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none">
+                                        <a href="{{ news.link }}" target="_blank" rel="noopener noreferrer">
                                             {{ news.title }}
                                         </a>
                                     </strong>
-
-                                    {# Safe Date & Time formatting supporting both datetime objects and raw strings #}
                                     {% if news.published_date %}
                                     <time>
                                         {{ news.published_date.strftime('%d %b %Y') if news.published_date.strftime is defined else news.published_date }}
@@ -143,15 +87,14 @@
                                 </article>
                             {% endfor %}
 
-                            {# Fallback message if a watchlisted company has no entries inside news_list #}
                             {% if count.value == 0 %}
-                                <p style="padding: 16px; color: var(--muted); font-size: 13px;">No news stories cached for this ticker yet.</p>
+                                <p class="empty-state">No news stories cached for this ticker yet.</p>
                             {% endif %}
                         </div>
                     </article>
                     {% else %}
-                    <div class="panel" style="padding: 24px; text-align: center;">
-                        <p>Your watchlist is empty. Add companies to see their market stories here!</p>
+                    <div class="panel empty-state">
+                        Your watchlist is empty. Add companies to see their market stories here.
                     </div>
                     {% endfor %}
                 </div>
