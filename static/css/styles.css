@@ -6,7 +6,7 @@
   --sidebar: #F4F2EE;
   --panel: #FFFFFF;
   --line: #E7E5E4;
-
+  --close: #1E3A8A;
   --broker-active: #00F59B;
   --broker-inactive: #A8A29E;
 
@@ -567,13 +567,15 @@ h1 {
 }
 
 .stock-row {
-  min-height: 62px;
+  min-height: 88px;
+  padding: 16px 0;
   display: grid;
-  grid-template-columns: minmax(140px, 1fr) auto minmax(120px, 0.7fr) auto;
+  grid-template-columns: minmax(140px, 1fr) auto auto;
   align-items: center;
-  gap: 18px;
+  gap: 24px;
   border-top: 1px solid var(--line);
 }
+
 
 .stock-name {
   display: flex;
@@ -620,6 +622,22 @@ h1 {
 .stock-quote small {
   display: block;
   font-size: 12px;
+}
+
+.close-tag {
+  color: var(--close) !important;
+}
+
+
+.full-stock-row {
+  min-height: 92px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+
+.range-quote {
+  display: grid;
+  gap: 2px;
 }
 
 .prediction-cell {
@@ -700,17 +718,30 @@ h1 {
 
 .table-heading,
 .full-stock-row {
-  min-width: 820px;
+  min-width: 720px;
   display: grid;
   grid-template-columns:
-    minmax(150px, 1.15fr)
-    minmax(100px, 0.7fr)
-    minmax(85px, 0.55fr)
+    minmax(150px, 1.2fr)
     minmax(130px, 0.85fr)
+    minmax(145px, 0.9fr)
     minmax(160px, 1fr)
     136px;
   gap: 14px;
   align-items: center;
+}
+
+.range-quote small,
+.prediction-result small {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.range-tag {
+  display: inline-block;
+  width: 14px;
+  font-size: 11px;
+  letter-spacing: 0.4px;
+  text-align: left;
 }
 
 .table-heading {

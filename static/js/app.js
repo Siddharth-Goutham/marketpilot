@@ -308,6 +308,7 @@ if (page === 'watchlist') initWatchlist();
 if (page === 'pricing') initPricing();
 if (page === 'auth') initAuth();
 
+/* NSE Symbol Autocomplete */
 let nseSymbolsCache = null;
 
 async function loadNseSymbols() {
@@ -325,6 +326,7 @@ async function loadNseSymbols() {
 
 document.addEventListener("DOMContentLoaded", () => {
     const input = document.getElementById("newSymbol");
+    const fullNameInput = document.getElementById("selectedFullName");
     const dropdown = document.getElementById("symbol-suggestions");
     if (!input || !dropdown) return;
 
@@ -332,6 +334,8 @@ document.addEventListener("DOMContentLoaded", () => {
     input.addEventListener("focus", loadNseSymbols);
 
     input.addEventListener("input", async () => {
+        if (fullNameInput) fullNameInput.value = "";
+
         const query = input.value.trim().toUpperCase();
         if (!query) {
             dropdown.hidden = true;
@@ -356,7 +360,7 @@ document.addEventListener("DOMContentLoaded", () => {
         dropdown.innerHTML = matches
             .map(
                 (item) => `
-                <li data-symbol="${item.symbol}">
+                <li data-symbol="${item.symbol}" data-name="${item.name}">
                     <strong>${item.symbol}</strong>
                     <span>${item.name}</span>
                 </li>`
@@ -368,7 +372,11 @@ document.addEventListener("DOMContentLoaded", () => {
     dropdown.addEventListener("click", (e) => {
         const li = e.target.closest("li[data-symbol]");
         if (!li) return;
+
         input.value = li.dataset.symbol;
+        if (fullNameInput) {
+            fullNameInput.value = li.dataset.name || "";
+        }
         dropdown.hidden = true;
     });
 

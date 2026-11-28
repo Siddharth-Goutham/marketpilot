@@ -1,9 +1,10 @@
 from flask import Flask, render_template, session, request, redirect, url_for, flash
 from werkzeug.security import check_password_hash, generate_password_hash
 from datetime import datetime
-
-
+from core import prediction
 from model import db, User, Watchlist, NewsCache
+import yfinance as yf
+import jsonify
 
 app=Flask(__name__)
 
@@ -87,6 +88,13 @@ def dashboard():
         parts_of_day = "evening"
 
     tickers_list=Watchlist.query.filter_by(user_id=session['user_id']).all()
+    for tickers in tickers_list:
+        stock = yf.Ticker(f"{tickers.ticker}.NS")
+        df = stock.history(period="1d")
+        tickers.day_high=round(float(df.iloc[-1]['High']), 2)
+        tickers.day_low = round(float(df.iloc[-1]['Low']), 2)
+        tickers.day_close = round(float(df.iloc[-1]['Close']), 2)
+
 
     return render_template('index.html',user=display_name,users=users,parts_of_day=parts_of_day,tickers_list=tickers_list)
 
@@ -95,21 +103,40 @@ def dashboard():
 def watchlist():
     if 'user_id' not in session:
         return redirect(url_for('auth'))
+
     users = User.query.filter_by(id=session['user_id']).first()
+    day_high = request.args.get('day_high')
+    day_low = request.args.get('day_low')
+
     if request.method == 'POST':
-        company=request.form.get('company_name')
-        if company:
+        company_symbol=request.form.get('company_name')
+        company_full_name=request.form.get('full_name')
+        if company_symbol:
             new_ticker=Watchlist(
             user_id=session['user_id'],
-            ticker=company,
+            ticker=company_symbol,
+            company_full_name=company_full_name,
             auto_execute=0
             )
             db.session.add(new_ticker)
             db.session.commit()
-            return redirect(url_for('watchlist',users=users))
+
+            return redirect(url_for('watchlist',users=users, day_high=day_high, day_low=day_low))
+
 
     tickers_list=Watchlist.query.filter_by(user_id=session['user_id']).all()
-    return render_template('watchlist.html',tickers_list=tickers_list,users=users)
+    for tickers in tickers_list:
+        stock = yf.Ticker(f"{tickers.ticker}.NS")
+        df = stock.history(period="1d")
+        tickers.day_high=round(float(df.iloc[-1]['High']), 2)
+        tickers.day_low=round(float(df.iloc[-1]['Low']), 2)
+        tickers.day_close=round(float(df.iloc[-1]['Close']), 2)
+
+    return render_template(
+        'watchlist.html',
+        tickers_list=tickers_list,
+        users=users,
+    )
 
 @app.route('/watchlist/delete/<ticker>',methods=['POST'])
 def delete_stock(ticker):
@@ -119,6 +146,18 @@ def delete_stock(ticker):
     Watchlist.query.filter_by(user_id=session['user_id'], ticker=ticker).delete()
     db.session.commit()
     return redirect(url_for('watchlist'))
+
+@app.route('/watchlist/predict/<ticker>',methods=['POST'])
+def predict(ticker):
+    if 'user_id' not in session:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    result = prediction.predict_ticker(ticker)
+    status_code = 400 if "error" in result else 200
+    return jsonify(result), status_code
+
+
+
 
 
 @app.route("/market_stories")

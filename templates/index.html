@@ -63,7 +63,7 @@
                 <div class="metric-grid">
                     <article class="metric-card">
                         <div class="metric-top"><span>Watchlist value</span><span class="metric-icon">↗</span></div>
-                        <strong class="metric-value" id="watchlistValue">₹0.00</strong>
+                        <strong class="metric-value" id="watchlistValue">₹{{close_price}}</strong>
                         <div class="metric-foot"><span class="positive" id="watchlistChange">₹0 today</span><span>across <b id="dashboardStockCount">{{ tickers_list|length }}</b> stocks</span></div>
                     </article>
                     <article class="metric-card">
@@ -87,20 +87,30 @@
                         <a class="text-button" href="{{ url_for('watchlist') }}">View watchlist →</a>
                     </div>
                     <div class="stock-list" id="overviewStocks">
-                        {% for ticker in tickers_list %}
-                        <div class="stock-row">
-                            <div class="stock-name">
-                                <span class="stock-monogram">{{ ticker.ticker[:2] }}</span>
-                                <span><strong>{{ ticker.ticker }}</strong><small>{{ ticker.ticker }}</small></span>
-                            </div>
-                            <div class="stock-quote"><strong>₹1,847.20</strong><small class="positive">+1.84%</small></div>
-                            <div class="prediction-cell"><span class="prediction-pill upside">Positive</span><small>78% confidence</small></div>
-                            <div class="gtt-control"><span class="status-pill">{{ 'GTT on' if ticker.auto_execute else 'GTT off' }}</span></div>
-                        </div>
-                        {% else %}
-                        <div class="empty-state">No stocks on your watchlist yet.</div>
-                        {% endfor %}
-                    </div>
+    {% for ticker in tickers_list %}
+    <div class="stock-row">
+        <div class="stock-name">
+            <span class="stock-monogram">{{ ticker.ticker[:2] }}</span>
+            <span>
+                <strong>{{ ticker.ticker }}</strong>
+                <small>{{ ticker.company_full_name }}</small>
+            </span>
+        </div>
+
+        <div class="stock-quote range-quote">
+            <strong><span class="range-tag positive">H</span> ₹{{ ticker.day_high }}</strong>
+            <small><span class="range-tag negative">L</span> ₹{{ ticker.day_low }}</small>
+            <small><span class="range-tag close-tag">C</span> ₹{{ ticker.day_close }}</small>
+        </div>
+
+        <div class="gtt-control">
+            <span class="status-pill">{{ 'GTT on' if ticker.auto_execute else 'GTT off' }}</span>
+        </div>
+    </div>
+    {% else %}
+    <div class="empty-state">No stocks on your watchlist yet.</div>
+    {% endfor %}
+</div>
                 </article>
             </section>
         </div>

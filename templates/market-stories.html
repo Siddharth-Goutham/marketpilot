@@ -62,7 +62,7 @@
                     <article class="panel company-news-card" id="{{ stock.ticker }}">
                         <div class="company-news-head">
                             <span class="stock-monogram">{{ stock.ticker[:2] }}</span>
-                            <div><strong>{{ stock.ticker }}</strong></div>
+                            <div><strong>{{ stock.company_full_name }} ({{stock.ticker}})</strong></div>
                             <button type="button" class="summarize-button">✦ Summarize</button>
                         </div>
                         <div class="company-articles">

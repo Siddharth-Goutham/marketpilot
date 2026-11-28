@@ -69,59 +69,60 @@
                 </div>
 
                 <article class="panel full-watch-panel">
-                    <div class="table-heading">
-                        <span>COMPANY</span>
-                        <span>LAST PRICE</span>
-                        <span>TODAY</span>
-                        <span>MODEL PRICE</span>
-                        <span>GTT SETUP</span>
-                        <span>ACTIONS</span>
-                    </div>
+    <div class="table-heading">
+    <span>COMPANY</span>
+    <span>LAST DAY (H / L / C)</span>
+    <span>TOMORROW (H / L)</span>
+    <span>GTT SETUP</span>
+    <span>ACTIONS</span>
+</div>
 
-                    <div id="watchRows">
-                        {% for tickers in tickers_list %}
-                        <div class="full-stock-row" data-symbol="{{ tickers.ticker }}">
-                            <div class="stock-name">
-                                <span class="stock-monogram">{{ tickers.ticker[:2] if tickers.ticker else 'NA' }}</span>
-                                <span>
-                                    <strong>{{ tickers.ticker }}</strong>
-                                    <small>{{ tickers.symbol }}</small>
-                                </span>
-                            </div>
-                            <div class="stock-quote">
-                                <strong>₹1,847.20</strong>
-                                <small class="positive">+1.84%</small>
-                            </div>
-                            <div class="stock-quote">
-                                <strong class="positive">+1.84%</strong>
-                                <small>today</small>
-                            </div>
-                            <div class="prediction-cell">
-                                <button class="predict-button" data-predict="{{ tickers.ticker }}">Predict</button>
-                                <div class="prediction-result" hidden>
-                                    <strong></strong>
-                                    <small></small>
-                                </div>
-                            </div>
-                            <div class="gtt-control">
-                                <label class="stock-switch-wrap table-toggle" title="Toggle GTT">
-                                    <span>GTT</span>
-                                    <input type="checkbox" class="switch gtt-switch" {% if tickers.auto_execute %}checked{% endif %} aria-label="GTT alert for {{ tickers.ticker }}">
-                                </label>
-                                <small class="gtt-summary">Buy below ₹1,820.00 · 10 qty</small>
-                            </div>
-                            <div class="row-actions">
-                                <button class="setup-button" data-setup="{{ tickers.ticker }}">Edit</button>
-                                <form method="POST" action="{{ url_for('delete_stock', ticker=tickers.ticker) }}" style="display:inline;">
-                                    <button class="remove-button" type="submit" aria-label="Remove {{ tickers.ticker }}">Remove</button>
-                                </form>
-                            </div>
-                        </div>
-                        {% else %}
-                        <div class="empty-state">No stocks added. Click "Add a company" to get started.</div>
-                        {% endfor %}
-                    </div>
-                </article>
+    <div id="watchRows">
+        {% for tickers in tickers_list %}
+
+        <div class="full-stock-row" data-symbol="{{ tickers.ticker }}">
+            <div class="stock-name">
+                <span class="stock-monogram">{{ tickers.ticker[:2] if tickers.ticker else 'NA' }}</span>
+                <span>
+                    <strong>{{ tickers.ticker }}</strong>
+                    <small>{{ tickers.company_full_name }}</small>
+                </span>
+            </div>
+
+            <div class="stock-quote range-quote">
+    <strong><span class="range-tag positive">H</span> ₹{{ tickers.day_high }}</strong>
+    <small><span class="range-tag negative">L</span> ₹{{ tickers.day_low }}</small>
+    <small><span class="range-tag close-tag">C</span> ₹{{ tickers.day_close }}</small>
+</div>
+
+            <div class="prediction-cell">
+                <button class="predict-button" data-predict="{{ tickers.ticker }}">Predict</button>
+                <div class="prediction-result" hidden>
+                    <strong><span class="range-tag positive">H</span> ₹1,884.50</strong>
+                    <small><span class="range-tag negative">L</span> ₹1,835.00</small>
+                </div>
+            </div>
+
+            <div class="gtt-control">
+                <label class="stock-switch-wrap table-toggle" title="Toggle GTT">
+                    <span>GTT</span>
+                    <input type="checkbox" class="switch gtt-switch" {% if tickers.auto_execute %}checked{% endif %} aria-label="GTT alert for {{ tickers.ticker }}">
+                </label>
+                <small class="gtt-summary">Buy below ₹1,820.00 · 10 qty</small>
+            </div>
+
+            <div class="row-actions">
+                <button class="setup-button" data-setup="{{ tickers.ticker }}">Edit</button>
+                <form method="POST" action="{{ url_for('delete_stock', ticker=tickers.ticker) }}" style="display:inline;">
+                    <button class="remove-button" type="submit" aria-label="Remove {{ tickers.ticker }}">Remove</button>
+                </form>
+            </div>
+        </div>
+        {% else %}
+        <div class="empty-state">No stocks added. Click "Add a company" to get started.</div>
+        {% endfor %}
+    </div>
+</article>
             </section>
         </div>
     </main>
@@ -143,6 +144,7 @@
         <label class="field-label">Company or NSE symbol
             <div class="symbol-autocomplete-wrapper" style="position: relative;">
                 <input name="company_name" id="newSymbol" placeholder="e.g. INFY" autocomplete="off" required>
+                <input type="hidden" name="full_name" id="selectedFullName">
                 <ul id="symbol-suggestions" class="symbol-dropdown" hidden></ul>
             </div>
         </label>

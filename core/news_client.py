@@ -24,6 +24,7 @@ analyzer = SentimentIntensityAnalyzer()
 
 def get_unique_ticker_from_watchlist():
     tickers = db.session.scalars(select(Watchlist.ticker).distinct()).all()
+
     return [ticker for ticker in tickers if ticker]
 
 

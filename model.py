@@ -79,6 +79,10 @@ class Watchlist(db.Model):
                 db.String(20),
     )
 
+    company_full_name=db.Column(
+                db.String(100),
+    )
+
     auto_execute = db.Column(
         db.Boolean,
         default=False
