@@ -4,10 +4,11 @@ from datetime import datetime
 from core import prediction
 from model import db, User, Watchlist, NewsCache
 import yfinance as yf
+import os
 
 app=Flask(__name__)
 
-app.config['SECRET_KEY'] = 'super_secret_hackathon_key'
+app.secret_key =os.getenv("SECRET_KEY")
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///marketpilot.db"
 
 db.init_app(app)

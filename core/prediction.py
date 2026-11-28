@@ -6,11 +6,12 @@ import yfinance as yf
 from datetime import datetime, time, timedelta, timezone
 
 MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / "stock_prediction_model_regg.json"
-model = xgb.XGBRegressor()
+model = xgb.Booster()
 model.load_model(MODEL_PATH)
-model.set_params(device="cpu")
+model.set_param({"device": "cpu"})
 
 WINDOW_SIZE = 50
+
 
 def _build_600_features(df_2: pd.DataFrame) -> np.ndarray:
     df_2 = df_2.drop(columns=["Dividends", "Stock Splits"], errors="ignore").copy()
@@ -59,8 +60,6 @@ def _mean_high_low_pct(df: pd.DataFrame, period: int = 14) -> tuple[float, float
     return mean_high, mean_low
 
 
-IST = timezone(timedelta(hours=5, minutes=30))
-
 def _fallback_prediction(df_model: pd.DataFrame, symbol: str, prediction_for: str, today_live) -> dict:
     latest_close = float(df_model["Close"].iloc[-1])
 
@@ -89,6 +88,9 @@ def _fallback_prediction(df_model: pd.DataFrame, symbol: str, prediction_for: st
     }
 
 
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
 def predict_ticker(ticker: str) -> dict:
     symbol = ticker.strip().upper()
     if not symbol.endswith(".NS"):
@@ -102,6 +104,7 @@ def predict_ticker(ticker: str) -> dict:
     is_live_session = (
         now_ist.time() < time(15, 45)
         and df.index[-1].date() == now_ist.date()
+        and len(df) > 1
     )
 
     if is_live_session:
@@ -114,12 +117,14 @@ def predict_ticker(ticker: str) -> dict:
         prediction_for = "NEXT_TRADING_DAY"
 
     latest_close = float(df_model["Close"].iloc[-1])
+
     try:
         X_live = _build_600_features(df_model)
     except ValueError:
         return _fallback_prediction(df_model, symbol, prediction_for, today_live)
 
-    pred_return = float(model.predict(X_live)[0])
+    dmatrix = xgb.DMatrix(X_live)
+    pred_return = float(model.predict(dmatrix)[0])
     predicted_close = latest_close * (1.0 + pred_return)
 
     mean_high_pct, mean_low_pct = _mean_high_low_pct(df_model, period=14)
@@ -132,13 +137,14 @@ def predict_ticker(ticker: str) -> dict:
 
     return {
         "ticker": symbol,
+        "model_used": "xgboost_600",
         "prediction_for": prediction_for,
         "as_of_date": df_model.index[-1].strftime("%Y-%m-%d"),
         "latest_close": round(latest_close, 2),
         "predicted_close": round(predicted_close, 2),
         "range": (round(pred_low, 2), round(pred_high, 2)),
-        "predicted_high":round(pred_high, 2),
-        "predicted_low":round(pred_low, 2),
+        "predicted_high": round(pred_high, 2),
+        "predicted_low": round(pred_low, 2),
     }
 
 
