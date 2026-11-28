@@ -61,6 +61,33 @@ def _mean_high_low_pct(df: pd.DataFrame, period: int = 14) -> tuple[float, float
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
+def _fallback_prediction(df_model: pd.DataFrame, symbol: str, prediction_for: str, today_live) -> dict:
+    latest_close = float(df_model["Close"].iloc[-1])
+
+    if len(df_model) >= 2:
+        mean_high_pct, mean_low_pct = _mean_high_low_pct(df_model, period=min(14, len(df_model) - 1))
+        pred_high = latest_close * (1.0 + mean_high_pct)
+        pred_low = latest_close * (1.0 + mean_low_pct)
+    else:
+        pred_high = max(float(df_model["High"].iloc[-1]), latest_close * 1.015)
+        pred_low = min(float(df_model["Low"].iloc[-1]), latest_close * 0.985)
+
+    if today_live is not None:
+        pred_high = max(pred_high, float(today_live["High"]))
+        pred_low = min(pred_low, float(today_live["Low"]))
+
+    return {
+        "ticker": symbol,
+        "model_used": "volatility_fallback",
+        "prediction_for": prediction_for,
+        "as_of_date": df_model.index[-1].strftime("%Y-%m-%d"),
+        "latest_close": round(latest_close, 2),
+        "predicted_close": round(latest_close, 2),
+        "range": (round(pred_low, 2), round(pred_high, 2)),
+        "predicted_high": round(pred_high, 2),
+        "predicted_low": round(pred_low, 2),
+    }
+
 
 def predict_ticker(ticker: str) -> dict:
     symbol = ticker.strip().upper()
@@ -87,7 +114,10 @@ def predict_ticker(ticker: str) -> dict:
         prediction_for = "NEXT_TRADING_DAY"
 
     latest_close = float(df_model["Close"].iloc[-1])
-    X_live = _build_600_features(df_model)
+    try:
+        X_live = _build_600_features(df_model)
+    except ValueError:
+        return _fallback_prediction(df_model, symbol, prediction_for, today_live)
 
     pred_return = float(model.predict(X_live)[0])
     predicted_close = latest_close * (1.0 + pred_return)
@@ -96,7 +126,6 @@ def predict_ticker(ticker: str) -> dict:
     pred_high = predicted_close * (1.0 + mean_high_pct)
     pred_low = predicted_close * (1.0 + mean_low_pct)
 
-    # Keep live predictions realistic against today's actual High/Low so far
     if today_live is not None:
         pred_high = max(pred_high, float(today_live["High"]))
         pred_low = min(pred_low, float(today_live["Low"]))

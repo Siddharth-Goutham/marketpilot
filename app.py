@@ -1,10 +1,9 @@
-from flask import Flask, render_template, session, request, redirect, url_for, flash
+from flask import Flask, render_template, session, request, redirect, url_for, flash, jsonify
 from werkzeug.security import check_password_hash, generate_password_hash
 from datetime import datetime
 from core import prediction
 from model import db, User, Watchlist, NewsCache
 import yfinance as yf
-import jsonify
 
 app=Flask(__name__)
 
@@ -155,6 +154,7 @@ def predict(ticker):
     result = prediction.predict_ticker(ticker)
     status_code = 400 if "error" in result else 200
     return jsonify(result), status_code
+
 
 
 

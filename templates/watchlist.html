@@ -96,12 +96,12 @@
 </div>
 
             <div class="prediction-cell">
-                <button class="predict-button" data-predict="{{ tickers.ticker }}">Predict</button>
-                <div class="prediction-result" hidden>
-                    <strong><span class="range-tag positive">H</span> ₹1,884.50</strong>
-                    <small><span class="range-tag negative">L</span> ₹1,835.00</small>
-                </div>
-            </div>
+    <button type="button" class="predict-button" data-predict="{{ tickers.ticker }}">Predict</button>
+    <div class="prediction-result range-quote" hidden>
+    <strong><span class="range-tag positive">H</span> <span class="pred-high"></span></strong>
+    <small><span class="range-tag negative">L</span> <span class="pred-low"></span></small>
+</div>
+</div>
 
             <div class="gtt-control">
                 <label class="stock-switch-wrap table-toggle" title="Toggle GTT">

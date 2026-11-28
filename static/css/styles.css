@@ -647,6 +647,13 @@ h1 {
   white-space: nowrap;
 }
 
+.prediction-result strong,
+.prediction-result small {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--ink);
+}
+
 .prediction-cell small {
   font-size: 12px;
   color: var(--muted);

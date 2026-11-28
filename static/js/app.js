@@ -206,11 +206,43 @@ document.addEventListener('click', e => {
         const row = predict.closest('.full-stock-row');
         const resultBox = row?.querySelector('.prediction-result');
 
-        if (resultBox) {
-            resultBox.removeAttribute('hidden');
-            predict.textContent = 'Refresh';
-            showToast('Model prediction', `Updated estimates for ${symbol}.`);
-        }
+        predict.disabled = true;
+        predict.textContent = 'Running...';
+
+        fetch(`/watchlist/predict/${encodeURIComponent(symbol)}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+            .then(async res => {
+                const data = await res.json();
+                if (!res.ok || data.error) {
+                    throw new Error(data.error || `Server error (${res.status})`);
+                }
+                return data;
+            })
+            .then(data => {
+                if (resultBox) {
+    resultBox.querySelector('.pred-high').textContent = money(data.predicted_high);
+    resultBox.querySelector('.pred-low').textContent = money(data.predicted_low);
+    resultBox.removeAttribute('hidden');
+}
+
+                predict.textContent = 'Refresh';
+                showToast(
+                    `${symbol} (${data.prediction_for})`,
+                    `H: ${money(data.predicted_high)} · L: ${money(data.predicted_low)}`
+                );
+            })
+            .catch(err => {
+                showToast('Prediction failed', err.message);
+                predict.textContent = 'Predict';
+            })
+            .finally(() => {
+                predict.disabled = false;
+            });
+
         return;
     }
 
