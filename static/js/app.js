@@ -190,6 +190,25 @@ function initAuth() {
             }
         });
     });
+
+    ['loginForm', 'signupForm'].forEach(formId => {
+        const form = $(`#${formId}`);
+        if (!form) return;
+
+        form.addEventListener('submit', () => {
+            const btn = form.querySelector('.auth-submit');
+            if (!btn) return;
+
+            btn.textContent = formId === 'signupForm'
+                ? 'Creating account...'
+                : 'Signing in...';
+
+            // Defer disabling by 1 tick so the browser still sends name="action" in POST data
+            setTimeout(() => {
+                btn.disabled = true;
+            }, 0);
+        });
+    });
 }
 
 /* Global Event Listeners */
