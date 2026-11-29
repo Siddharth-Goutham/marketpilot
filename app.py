@@ -83,7 +83,7 @@ def auth():
             username = request.form.get("username", "").strip()
 
             existing_user = User.query.filter(
-                (User.email == email) | (User.username == username)
+                (User.email == email)
             ).first()
 
             if existing_user:
