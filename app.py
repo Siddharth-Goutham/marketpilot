@@ -6,14 +6,17 @@ from core import prediction
 from model import db, User, Watchlist, NewsCache
 import yfinance as yf
 import os
+from dotenv import load_dotenv
 
+load_dotenv()
 app = Flask(__name__)
 
-app.secret_key = os.getenv("SECRET_KEY", "dev-secret-key")
-
-db_url = os.getenv("DATABASE_URL", "sqlite:///marketpilot.db")
+app.secret_key = os.getenv("SECRET_KEY") or "dev-secret-key-marketpilot"
+db_url = os.getenv("DATABASE_URL") or "sqlite:///marketpilot.db"
 if db_url.startswith("postgres://"):
-    db_url = db_url.replace("postgres://", "postgresql://", 1)
+    db_url = db_url.replace("postgres://", "postgresql+psycopg2://", 1)
+elif db_url.startswith("postgresql://"):
+    db_url = db_url.replace("postgresql://", "postgresql+psycopg2://", 1)
 
 app.config["SQLALCHEMY_DATABASE_URI"] = db_url
 
@@ -28,15 +31,15 @@ else:
 
 db.init_app(app)
 
-if db_url.startswith("sqlite"):
-    @event.listens_for(db.engine, "connect")
-    def set_sqlite_pragma(dbapi_connection, connection_record):
-        cursor = dbapi_connection.cursor()
-        cursor.execute("PRAGMA journal_mode=WAL")
-        cursor.execute("PRAGMA busy_timeout=30000")
-        cursor.close()
-
 with app.app_context():
+    if db_url.startswith("sqlite"):
+        @event.listens_for(db.engine, "connect")
+        def set_sqlite_pragma(dbapi_connection, connection_record):
+            cursor = dbapi_connection.cursor()
+            cursor.execute("PRAGMA journal_mode=WAL")
+            cursor.execute("PRAGMA busy_timeout=30000")
+            cursor.close()
+
     db.create_all()
 
 

@@ -9,4 +9,4 @@ numpy>=1.26.0
 pandas>=2.2.0
 xgboost>=2.0.0
 vaderSentiment>=3.3.2
-psycopg2-binary>=2.9.9
+psycopg2-binary>=2.9.10

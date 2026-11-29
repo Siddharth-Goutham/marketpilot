@@ -22,6 +22,15 @@
         <p class="eyebrow">WELCOME TO A CALMER MARKET</p>
         <h1 id="authTitle">Welcome back</h1>
         <p class="subheading" id="authSubtitle">Sign in to your MarketPilot workspace.</p>
+
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            <div style="color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-size: 0.9rem;">
+              {{ messages[0] }}
+            </div>
+          {% endif %}
+        {% endwith %}
+
         <div class="auth-tabs">
             <button type="button" class="selected" data-auth-mode="login">Sign in</button>
             <button type="button" data-auth-mode="signup">Create account</button>
