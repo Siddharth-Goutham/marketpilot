@@ -60,23 +60,48 @@
                     <a class="button button-soft" href="{{ url_for('market_stories') }}">✦ Read market stories</a>
                 </div>
 
-                <div class="metric-grid">
+                <section class="metric-grid">
+                    <!-- Card 1: User's Watchlist -->
                     <article class="metric-card">
-                        <div class="metric-top"><span>Watchlist value</span><span class="metric-icon">↗</span></div>
-                        <strong class="metric-value" id="watchlistValue">₹{{close_price}}</strong>
-                        <div class="metric-foot"><span class="positive" id="watchlistChange">₹0 today</span><span>across <b id="dashboardStockCount">{{ tickers_list|length }}</b> stocks</span></div>
+                        <div class="metric-top">
+                            <span>Your watchlist</span>
+                            <span class="metric-icon">↗</span>
+                        </div>
+                        <strong class="metric-value">{{ watchlist_count }} <small>{{ 'stock' if watchlist_count == 1 else 'stocks' }}</small></strong>
+                        <div class="metric-foot">
+                            <span class="positive">{{ watchlist_subtext }}</span>
+                        </div>
                     </article>
+
+                    <!-- Card 2: Cached Market Stories -->
                     <article class="metric-card">
-                        <div class="metric-top"><span>Today’s return</span><span class="metric-icon">◷</span></div>
-                        <strong class="metric-value positive" id="watchlistReturn">₹0.00</strong>
-                        <div class="metric-foot"><span class="positive">0.00%</span><span>watchlist movement</span></div>
+                        <div class="metric-top">
+                            <span>Market stories</span>
+                            <span class="metric-icon">◷</span>
+                        </div>
+                        <strong class="metric-value">{{ news_count }} <small>{{ 'story' if news_count == 1 else 'stories' }}</small></strong>
+                        <div class="metric-foot">
+                            {% if news_count > 0 %}
+                                <span class="positive">Across {{ covered_tickers }} tracked {{ 'stock' if covered_tickers == 1 else 'stocks' }}</span>
+                            {% else %}
+                                <span>No cached stories yet</span>
+                            {% endif %}
+                        </div>
                     </article>
+
+                    <!-- Card 3: Subscription & Account Status -->
                     <article class="metric-card">
-                        <div class="metric-top"><span>Model outlook</span><span class="metric-icon">✳</span></div>
-                        <strong class="metric-value"><span id="positiveSetupCount">0</span> <small>positive setups</small></strong>
-                        <div class="metric-foot"><span id="topPrediction">Probability estimate</span></div>
+                        <div class="metric-top">
+                            <span>Membership</span>
+                            <span class="metric-icon">✳</span>
+                        </div>
+                        <strong class="metric-value">{{ subscription_tier }} <small>plan</small></strong>
+                        <div class="metric-foot">
+                            <span class="positive">Active</span>
+                            <span>· Since {{ member_since }}</span>
+                        </div>
                     </article>
-                </div>
+                </section>
 
                 <article class="panel watch-panel">
                     <div class="panel-header">

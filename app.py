@@ -131,12 +131,42 @@ def dashboard():
     tickers_list = Watchlist.query.filter_by(user_id=session["user_id"]).all()
     _attach_latest_quotes(tickers_list)
 
+    watchlist_count = len(tickers_list)
+    ticker_symbols = [item.ticker for item in tickers_list]
+    if ticker_symbols:
+        preview = ", ".join(ticker_symbols[:3])
+        extra = len(ticker_symbols) - 3
+        watchlist_subtext = f"{preview} +{extra} more" if extra > 0 else preview
+    else:
+        watchlist_subtext = "No stocks added yet"
+
+    cached_news = (
+        NewsCache.query.filter(NewsCache.ticker.in_(ticker_symbols)).all()
+        if ticker_symbols
+        else []
+    )
+    news_count = len(cached_news)
+    covered_tickers = len({n.ticker for n in cached_news})
+
+    subscription_tier = users.subscription_tier if users and users.subscription_tier else "Nidhi"
+    member_since = (
+        users.token_date.strftime("%b %Y")
+        if users and users.token_date
+        else "Active"
+    )
+
     return render_template(
         "index.html",
         user=display_name,
         users=users,
         parts_of_day=parts_of_day,
         tickers_list=tickers_list,
+        watchlist_count=watchlist_count,
+        watchlist_subtext=watchlist_subtext,
+        news_count=news_count,
+        covered_tickers=covered_tickers,
+        subscription_tier=subscription_tier,
+        member_since=member_since,
     )
 
 

@@ -249,8 +249,13 @@ document.addEventListener('click', e => {
 }
 
                 predict.textContent = 'Refresh';
+                const horizonLabel = String(data.prediction_for || '')
+                    .replace(/_/g, ' ')
+                    .toLowerCase()
+                    .replace(/\b\w/g, c => c.toUpperCase());
+
                 showToast(
-                    `${symbol} (${data.prediction_for})`,
+                    `${symbol} (${horizonLabel})`,
                     `H: ${money(data.predicted_high)} · L: ${money(data.predicted_low)}`
                 );
             })
