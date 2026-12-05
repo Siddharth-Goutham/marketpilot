@@ -22,6 +22,12 @@ class User(db.Model):
         nullable=False
     )
 
+    phone=db.Column(
+        db.String(13),
+        unique=True,
+        nullable=False
+    )
+
     password = db.Column(
         db.String(255),
         nullable=False
@@ -45,6 +51,26 @@ class User(db.Model):
     subscription_tier = db.Column(
         db.String(20),
         nullable=False
+    )
+
+    razorpay_subscription_id = db.Column(
+        db.String(100),
+        nullable=True
+    )
+
+    subscription_status = db.Column(
+        db.String(30),
+        default="inactive"
+    )
+
+    subscription_start_date = db.Column(
+        db.DateTime,
+        nullable=True
+    )
+
+    subscription_end_date = db.Column(
+        db.DateTime,
+        nullable=True
     )
 
 

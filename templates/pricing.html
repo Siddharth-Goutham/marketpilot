@@ -7,11 +7,15 @@
     <title>MarketPilot — Plans & Pricing</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cardo:wght@400;700&display=swap" rel="stylesheet">    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Cardo:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </head>
-<body class="cardo-regular" data-page="pricing">
-<div class="app-shell">
+<body class="cardo-regular"
+      data-page="pricing"
+      data-current-plan="{{ users.subscription_tier or 'Nidhi' }}"
+      data-end-date="{{ users.subscription_end_date.strftime('%d %b %Y') if users.subscription_end_date else '' }}"><div class="app-shell">
     <aside class="sidebar" id="sidebar">
         <a class="brand" href="{{ url_for('dashboard') }}">
             <span class="brand-mark">m<span>↗</span></span>

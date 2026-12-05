@@ -1,17 +1,32 @@
 from flask import Flask, render_template, session, request, redirect, url_for, flash, jsonify
 from werkzeug.security import check_password_hash, generate_password_hash
 from sqlalchemy import event
-from datetime import datetime
+from datetime import datetime,timedelta
 from core import prediction
 from model import db, User, Watchlist, NewsCache
 import yfinance as yf
 import os
 from dotenv import load_dotenv
+load_dotenv(override=True)
 
-load_dotenv()
+import razorpay
+
 app = Flask(__name__)
 
+razorpay_client = razorpay.Client(
+    auth=(os.getenv("RAZORPAY_KEY_ID", ""), os.getenv("RAZORPAY_KEY_SECRET", ""))
+)
+
+SUBSCRIPTION_PLANS = {
+    "Nidhi": 0,
+    "Kuber": 9900,     # ₹99 / month
+    "Lakshmi": 14900,  # ₹149 / month
+}
+
+_PLAN_ID_CACHE = {}
+
 app.secret_key = os.getenv("SECRET_KEY") or "dev-secret-key-marketpilot"
+
 db_url = os.getenv("DATABASE_URL") or "sqlite:///marketpilot.db"
 if db_url.startswith("postgres://"):
     db_url = db_url.replace("postgres://", "postgresql+psycopg2://", 1)
@@ -57,6 +72,43 @@ def _attach_latest_quotes(tickers_list):
         except Exception:
             item.day_high = item.day_low = item.day_close = 0.0
 
+def _get_or_create_plan_id(plan_name: str) -> str:
+    if plan_name in _PLAN_ID_CACHE:
+        return _PLAN_ID_CACHE[plan_name]
+
+    plan = razorpay_client.plan.create(
+        {
+            "period": "monthly",
+            "interval": 1,
+            "item": {
+                "name": f"MarketPilot {plan_name} Monthly",
+                "amount": SUBSCRIPTION_PLANS[plan_name],
+                "currency": "INR",
+                "description": f"{plan_name} monthly subscription",
+            },
+        }
+    )
+    _PLAN_ID_CACHE[plan_name] = plan["id"]
+    return plan["id"]
+
+def _sync_user_subscription(user):
+    if (
+        user
+        and user.subscription_tier in ("Kuber", "Lakshmi")
+        and user.subscription_end_date
+        and datetime.now() >= user.subscription_end_date
+    ):
+        user.subscription_tier = "Nidhi"
+        user.subscription_status = "expired"
+        user.razorpay_subscription_id = None
+        db.session.commit()
+
+
+@app.before_request
+def check_subscription_expiry():
+    if "user_id" in session:
+        user = db.session.get(User, session["user_id"])
+        _sync_user_subscription(user)
 
 @app.route("/")
 def landing_page():
@@ -81,18 +133,20 @@ def auth():
 
         elif action == "signup":
             username = request.form.get("username", "").strip()
+            phone = request.form.get("phone", "").strip()
 
             existing_user = User.query.filter(
-                (User.email == email)
+                (User.email == email) | (User.phone == phone)
             ).first()
 
             if existing_user:
-                flash("Account with this email or username already exists.")
+                flash("Account with this email or phone number already exists.")
                 return redirect(url_for("auth"))
 
             new_user = User(
                 username=username,
                 email=email,
+                phone=phone,
                 password=generate_password_hash(password),
                 token_date=datetime.now(),
                 subscription_tier="Nidhi",
@@ -257,6 +311,93 @@ def pricing():
     tickers = Watchlist.query.filter_by(user_id=session["user_id"]).all()
     return render_template("pricing.html", users=users, tickers=tickers)
 
+@app.route("/create-subscription", methods=["POST"])
+def create_subscription():
+    if "user_id" not in session:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    data = request.get_json() or {}
+    plan_name = data.get("plan")
+
+    if plan_name not in SUBSCRIPTION_PLANS or SUBSCRIPTION_PLANS[plan_name] == 0:
+        return jsonify({"error": "Invalid paid plan selected"}), 400
+
+    key_id = os.getenv("RAZORPAY_KEY_ID", "").strip()
+    if not key_id:
+        return jsonify({"error": "Razorpay keys missing in .env"}), 500
+
+    user = User.query.get(session["user_id"])
+    now = datetime.now()
+    user.subscription_start_date = now
+    user.subscription_end_date = now + timedelta(days=30)
+    db.session.commit()
+
+    order = razorpay_client.order.create(
+        {
+            "amount": SUBSCRIPTION_PLANS[plan_name],
+            "currency": "INR",
+            "receipt": f"mp_{user.id}_{plan_name.lower()}",
+            "notes": {
+                "user_id": str(user.id),
+                "plan": plan_name,
+                "start_date": user.subscription_start_date.isoformat(),
+                "end_date": user.subscription_end_date.isoformat(),
+            },
+        }
+    )
+
+    return jsonify(
+        {
+            "key_id": key_id,
+            "order_id": order["id"],
+            "amount": order["amount"],
+            "currency": order["currency"],
+            "plan": plan_name,
+            "user_name": user.username,
+            "user_email": user.email,
+            "user_phone": user.phone,
+        }
+    )
+
+
+@app.route("/verify-subscription", methods=["POST"])
+def verify_subscription():
+    if "user_id" not in session:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    data = request.get_json() or {}
+    plan_name = data.get("plan")
+    order_id = data.get("razorpay_order_id", "")
+
+    try:
+        razorpay_client.utility.verify_payment_signature(
+            {
+                "razorpay_order_id": order_id,
+                "razorpay_payment_id": data.get("razorpay_payment_id", ""),
+                "razorpay_signature": data.get("razorpay_signature", ""),
+            }
+        )
+    except razorpay.errors.SignatureVerificationError:
+        return jsonify({"error": "Payment signature verification failed"}), 400
+
+    user = User.query.get(session["user_id"])
+    if user and plan_name in SUBSCRIPTION_PLANS:
+        now = datetime.now()
+        user.subscription_tier = plan_name
+        user.razorpay_subscription_id = order_id
+        user.subscription_status = "active"
+        user.subscription_start_date = user.subscription_start_date or now
+        user.subscription_end_date = user.subscription_end_date or (now + timedelta(days=30))
+        user.token_date = now
+        db.session.commit()
+
+    return jsonify(
+        {
+            "status": "active",
+            "plan": plan_name,
+            "end_date": user.subscription_end_date.strftime("%d %b %Y"),
+        }
+    )
 
 @app.route("/broker_connection")
 def broker_connection():

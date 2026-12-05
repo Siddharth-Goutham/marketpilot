@@ -34,6 +34,7 @@
         <div class="auth-tabs">
             <button type="button" class="selected" data-auth-mode="login">Sign in</button>
             <button type="button" data-auth-mode="signup">Create account</button>
+
         </div>
 
         <form id="loginForm" class="auth-form" method="POST" action="/auth">
@@ -46,18 +47,22 @@
             <button class="button button-primary auth-submit" type="submit" name="action" value="login">Sign in</button>
         </form>
 
-        <form id="signupForm" class="auth-form" method="POST" action="/auth" hidden>
-            <label class="field-label">Your name
-                <input type="text" id="signupName" name="username" placeholder="Full name" autocomplete="name" required>
-            </label>
-            <label class="field-label">Email address
-                <input type="email" id="signupEmail" name="email" placeholder="you@example.com" autocomplete="email" required>
-            </label>
-            <label class="field-label">Create a password
-                <input type="password" id="signupPassword" name="password" placeholder="At least 8 characters" minlength="8" autocomplete="new-password" required>
-            </label>
-            <button class="button button-primary auth-submit" type="submit" name="action" value="signup">Create account</button>
-        </form>
+      <form id="signupForm" class="auth-form" method="POST" action="/auth" hidden>
+    <label class="field-label">Your name
+        <input type="text" id="signupName" name="username" placeholder="Full name" autocomplete="name" required>
+    </label>
+    <label class="field-label">Email address
+        <input type="email" id="signupEmail" name="email" placeholder="you@example.com" autocomplete="email" required>
+    </label>
+    <label class="field-label">Phone number
+        <input type="tel" id="signupPhone" name="phone" placeholder="+919876543210" maxlength="13" pattern="^\+?[0-9]{10,13}$" autocomplete="tel" required>
+    </label>
+    <label class="field-label">Create a password
+        <input type="password" id="signupPassword" name="password" placeholder="At least 8 characters" minlength="8" autocomplete="new-password" required>
+    </label>
+    <button class="button button-primary auth-submit" type="submit" name="action" value="signup">Create account</button>
+</form>
+</form>
     </section>
 
     <div class="auth-toast" id="authFeedback" role="status"></div>

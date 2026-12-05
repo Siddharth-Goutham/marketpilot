@@ -132,28 +132,121 @@ function initWatchlist() {
 }
 
 function initPricing() {
-    const selected = safeGet('marketpilot-plan', 'Nidhi');
+    const activePlan = document.body.dataset.currentPlan || 'Nidhi';
+
+    const syncPlanButtons = (selectedPlan) => {
+        $$('[data-plan]').forEach(btn => {
+            const tier = btn.dataset.plan;
+            if (tier === selectedPlan) {
+                btn.textContent = `Current: ${tier}`;
+                btn.classList.add('selected-plan');
+            } else {
+                btn.classList.remove('selected-plan');
+                btn.textContent = `Choose ${tier}`;
+            }
+        });
+    };
+
+    syncPlanButtons(activePlan);
 
     $$('[data-plan]').forEach(button => {
-        if (button.dataset.plan === selected) {
-            button.textContent = `Selected: ${selected}`;
-            button.classList.add('selected-plan');
-        }
-    });
+        button.addEventListener('click', async () => {
+            const plan = button.dataset.plan;
+            const currentPlan = document.body.dataset.currentPlan || 'Nidhi';
+            const endDate = document.body.dataset.endDate;
 
-    $$('[data-plan]').forEach(button => {
-        button.addEventListener('click', () => {
-            safeSet('marketpilot-plan', button.dataset.plan);
+            if (plan === 'Nidhi') {
+                if (currentPlan === 'Nidhi') {
+                    showToast('Currently Nidhi', 'You are currently on the Nidhi free plan.');
+                } else {
+                    const expiryNote = endDate ? ` until ${endDate}` : ' for 1 month';
+                    showToast(
+                        `${currentPlan} Active`,
+                        `Your ${currentPlan} plan is active${expiryNote}. It will automatically revert to Nidhi after 1 month.`
+                    );
+                }
+                return;
+            }
 
-            $$('[data-plan]').forEach(item => {
-                item.classList.remove('selected-plan');
-                item.textContent = `Choose ${item.dataset.plan}`;
-            });
+            if (plan === currentPlan) {
+                showToast(`${plan} Active`, `You are already subscribed to ${plan}${endDate ? ` until ${endDate}` : ''}.`);
+                return;
+            }
 
-            button.textContent = `Selected: ${button.dataset.plan}`;
-            button.classList.add('selected-plan');
+            if (typeof Razorpay === 'undefined') {
+                showToast('Gateway unavailable', 'Razorpay checkout script failed to load.');
+                return;
+            }
 
-            showToast(`${button.dataset.plan} selected`, 'Plan selection updated.');
+            const originalText = button.textContent;
+            button.disabled = true;
+            button.textContent = 'Opening checkout...';
+
+            try {
+                const res = await fetch('/create-subscription', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ plan })
+                });
+                const orderData = await res.json();
+                if (!res.ok) throw new Error(orderData.error || 'Could not start checkout');
+
+                const options = {
+                    key: orderData.key_id,
+                    amount: orderData.amount,
+                    currency: orderData.currency,
+                    name: 'MarketPilot',
+                    description: `${plan} Monthly Subscription`,
+                    order_id: orderData.order_id,
+                    prefill: {
+                        name: orderData.user_name,
+                        email: orderData.user_email
+                    },
+                    theme: { color: '#065F46' },
+                    handler: async function (response) {
+                        const verifyRes = await fetch('/verify-subscription', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                plan,
+                                razorpay_order_id: response.razorpay_order_id,
+                                razorpay_payment_id: response.razorpay_payment_id,
+                                razorpay_signature: response.razorpay_signature
+                            })
+                        });
+
+                        const verifyData = await verifyRes.json();
+                        if (!verifyRes.ok) {
+                            showToast('Verification failed', verifyData.error || 'Signature mismatch');
+                            return;
+                        }
+
+                        safeSet('marketpilot-plan', plan);
+                        document.body.dataset.currentPlan = plan;
+                        if (verifyData.end_date) {
+                            document.body.dataset.endDate = verifyData.end_date;
+                        }
+                        syncPlanButtons(plan);
+                        showToast(
+                            `${plan} activated`,
+                            `Active until ${verifyData.end_date}. Automatically reverts to Nidhi after 1 month.`
+                        );
+                    }
+                };
+
+                const rzp = new Razorpay(options);
+                rzp.on('payment.failed', function (resp) {
+                    showToast('Payment failed', resp.error?.description || 'Transaction declined.');
+                });
+                rzp.open();
+            } catch (err) {
+                showToast('Checkout error', err.message);
+            } finally {
+                button.disabled = false;
+                if (!button.classList.contains('selected-plan')) {
+                    button.textContent = originalText;
+                }
+            }
         });
     });
 }
@@ -243,10 +336,10 @@ document.addEventListener('click', e => {
             })
             .then(data => {
                 if (resultBox) {
-    resultBox.querySelector('.pred-high').textContent = money(data.predicted_high);
-    resultBox.querySelector('.pred-low').textContent = money(data.predicted_low);
-    resultBox.removeAttribute('hidden');
-}
+                    resultBox.querySelector('.pred-high').textContent = money(data.predicted_high);
+                    resultBox.querySelector('.pred-low').textContent = money(data.predicted_low);
+                    resultBox.removeAttribute('hidden');
+                }
 
                 predict.textContent = 'Refresh';
                 const horizonLabel = String(data.prediction_for || '')
