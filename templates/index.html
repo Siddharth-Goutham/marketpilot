@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en" data-theme="light">
+
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,140 +12,146 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
     <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </head>
+
 <body class="cardo-regular" data-page="overview">
-<div class="app-shell">
-    <aside class="sidebar" id="sidebar">
-        <a class="brand" href="{{ url_for('dashboard') }}">
-            <span class="brand-mark">m<span>↗</span></span>
-            <span class="brand-copy"><strong>marketpilot</strong><small>MARKETS, IN PERSPECTIVE</small></span>
-        </a>
-        <div class="workspace-label">YOUR WORKSPACE</div>
-        <nav class="nav-list">
-            <a class="nav-link active" href="{{ url_for('dashboard') }}"><span class="nav-icon">◫</span>Overview</a>
-            <a class="nav-link" href="{{ url_for('watchlist') }}"><span class="nav-icon">⌁</span>Watchlist<span class="nav-count">{{ '%02d' % tickers_list|length }}</span></a>
-            <a class="nav-link" href="{{ url_for('market_stories') }}"><span class="nav-icon">▤</span>Market stories</a>
-            <a class="nav-link" href="{{ url_for('pricing') }}"><span class="nav-icon">₹</span>Pricing</a>
-            <a class="nav-link" href="{{ url_for('broker_connection') }}"><span class="nav-icon">⌘</span>Broker connection<span class="online-dot"></span></a>
-            <a class="nav-link" href="{{ url_for('profile', user_id=session['user_id']) }}"><span class="nav-icon">♙</span>Profile</a>
-        </nav>
-        <div class="sidebar-bottom">
-            <a class="user-chip" href="{{ url_for('profile', user_id=session['user_id']) }}">
-                <span class="avatar">{{ users.username.split()[0][0] }}{% if users.username.split()|length > 1 %}{{ users.username.split()[1][0] }}{% endif %}</span>
-                <span class="user-info"><strong>{{ users.username }}</strong><small>Personal workspace</small></span>
-                <span class="more">···</span>
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar">
+            <a class="brand" href="{{ url_for('dashboard') }}">
+                <span class="brand-mark">m<span>↗</span></span>
+                <span class="brand-copy"><strong>marketpilot</strong><small>MARKETS, IN PERSPECTIVE</small></span>
             </a>
-        </div>
-    </aside>
-
-    <main class="main-area">
-        <header class="topbar">
-            <button class="mobile-menu icon-button" id="menuToggle" aria-label="Open navigation">☰</button>
-            <div class="breadcrumb"><span>Workspace</span><b>/</b><strong>Overview</strong></div>
-            <div class="top-actions">
-                {% if 'user_id' in session %}
-                <a class="text-button top-login" href="{{ url_for('logout') }}">Sign out</a>
-                {% else %}
-                <a class="text-button top-login" href="{{ url_for('auth') }}">Sign in</a>
-                {% endif %}
+            <div class="workspace-label">YOUR WORKSPACE</div>
+            <nav class="nav-list">
+                <a class="nav-link active" href="{{ url_for('dashboard') }}"><span class="nav-icon">◫</span>Overview</a>
+                <a class="nav-link" href="{{ url_for('watchlist') }}"><span class="nav-icon">⌁</span>Watchlist<span
+                        class="nav-count">{{ '%02d' % tickers_list|length }}</span></a>
+                <a class="nav-link" href="{{ url_for('market_stories') }}"><span class="nav-icon">▤</span>Market
+                    stories</a>
+                <a class="nav-link" href="{{ url_for('pricing') }}"><span class="nav-icon">₹</span>Pricing</a>
+                <a class="nav-link" href="{{ url_for('profile', user_id=session['user_id']) }}"><span
+                        class="nav-icon">♙</span>Profile</a>
+            </nav>
+            <div class="sidebar-bottom">
+                <a class="user-chip" href="{{ url_for('profile', user_id=session['user_id']) }}">
+                    <span class="avatar">{{ users.username.split()[0][0] }}{% if users.username.split()|length > 1 %}{{
+                        users.username.split()[1][0] }}{% endif %}</span>
+                    <span class="user-info"><strong>{{ users.username }}</strong><small>Personal
+                            workspace</small></span>
+                    <span class="more">···</span>
+                </a>
             </div>
-        </header>
+        </aside>
 
-        <div class="page-content">
-            <section class="view active">
-                <div class="welcome-row">
-                    <div>
-                        <p class="eyebrow"><span id="todayDate"></span> <span class="eyebrow-dot">·</span> YOUR MARKET, IN PERSPECTIVE</p>
-                        <h1>Good {{ parts_of_day }}, {{ user }}</h1>
-                        <p class="subheading">A little clarity for the decisions ahead.</p>
-                    </div>
-                    <a class="button button-soft" href="{{ url_for('market_stories') }}">✦ Read market stories</a>
+        <main class="main-area">
+            <header class="topbar">
+                <button class="mobile-menu icon-button" id="menuToggle" aria-label="Open navigation">☰</button>
+                <div class="breadcrumb"><span>Workspace</span><b>/</b><strong>Overview</strong></div>
+                <div class="top-actions">
+                    {% if 'user_id' in session %}
+                    <a class="text-button top-login" href="{{ url_for('logout') }}">Sign out</a>
+                    {% else %}
+                    <a class="text-button top-login" href="{{ url_for('auth') }}">Sign in</a>
+                    {% endif %}
                 </div>
+            </header>
 
-                <section class="metric-grid">
-                    <!-- Card 1: User's Watchlist -->
-                    <article class="metric-card">
-                        <div class="metric-top">
-                            <span>Your watchlist</span>
-                            <span class="metric-icon">↗</span>
+            <div class="page-content">
+                <section class="view active">
+                    <div class="welcome-row">
+                        <div>
+                            <p class="eyebrow"><span id="todayDate"></span> <span class="eyebrow-dot">·</span> YOUR
+                                MARKET, IN PERSPECTIVE</p>
+                            <h1>Good {{ parts_of_day }}, {{ user }}</h1>
+                            <p class="subheading">A little clarity for the decisions ahead.</p>
                         </div>
-                        <strong class="metric-value">{{ watchlist_count }} <small>{{ 'stock' if watchlist_count == 1 else 'stocks' }}</small></strong>
-                        <div class="metric-foot">
-                            <span class="positive">{{ watchlist_subtext }}</span>
-                        </div>
-                    </article>
+                        <a class="button button-soft" href="{{ url_for('market_stories') }}">✦ Read market stories</a>
+                    </div>
 
-                    <!-- Card 2: Cached Market Stories -->
-                    <article class="metric-card">
-                        <div class="metric-top">
-                            <span>Market stories</span>
-                            <span class="metric-icon">◷</span>
-                        </div>
-                        <strong class="metric-value">{{ news_count }} <small>{{ 'story' if news_count == 1 else 'stories' }}</small></strong>
-                        <div class="metric-foot">
-                            {% if news_count > 0 %}
-                                <span class="positive">Across {{ covered_tickers }} tracked {{ 'stock' if covered_tickers == 1 else 'stocks' }}</span>
-                            {% else %}
+                    <section class="metric-grid">
+                        <!-- Card 1: User's Watchlist -->
+                        <article class="metric-card">
+                            <div class="metric-top">
+                                <span>Your watchlist</span>
+                                <span class="metric-icon">↗</span>
+                            </div>
+                            <strong class="metric-value">{{ watchlist_count }} <small>{{ 'stock' if watchlist_count == 1
+                                    else 'stocks' }}</small></strong>
+                            <div class="metric-foot">
+                                <span class="positive">{{ watchlist_subtext }}</span>
+                            </div>
+                        </article>
+
+                        <!-- Card 2: Cached Market Stories -->
+                        <article class="metric-card">
+                            <div class="metric-top">
+                                <span>Market stories</span>
+                                <span class="metric-icon">◷</span>
+                            </div>
+                            <strong class="metric-value">{{ news_count }} <small>{{ 'story' if news_count == 1 else
+                                    'stories' }}</small></strong>
+                            <div class="metric-foot">
+                                {% if news_count > 0 %}
+                                <span class="positive">Across {{ covered_tickers }} tracked {{ 'stock' if
+                                    covered_tickers == 1 else 'stocks' }}</span>
+                                {% else %}
                                 <span>No cached stories yet</span>
-                            {% endif %}
-                        </div>
-                    </article>
+                                {% endif %}
+                            </div>
+                        </article>
 
-                    <!-- Card 3: Subscription & Account Status -->
-                    <article class="metric-card">
-                        <div class="metric-top">
-                            <span>Membership</span>
-                            <span class="metric-icon">✳</span>
+                        <!-- Card 3: Subscription & Account Status -->
+                        <article class="metric-card">
+                            <div class="metric-top">
+                                <span>Membership</span>
+                                <span class="metric-icon">✳</span>
+                            </div>
+                            <strong class="metric-value">{{ subscription_tier }} <small>plan</small></strong>
+                            <div class="metric-foot">
+                                <span class="positive">Active</span>
+                                <span>· Since {{ member_since }}</span>
+                            </div>
+                        </article>
+                    </section>
+
+                    <article class="panel watch-panel">
+                        <div class="panel-header">
+                            <div>
+                                <h2>On your watchlist</h2>
+                                <p>The companies you’re keeping an eye on.</p>
+                            </div>
+                            <a class="text-button" href="{{ url_for('watchlist') }}">View watchlist →</a>
                         </div>
-                        <strong class="metric-value">{{ subscription_tier }} <small>plan</small></strong>
-                        <div class="metric-foot">
-                            <span class="positive">Active</span>
-                            <span>· Since {{ member_since }}</span>
+                        <div class="stock-list" id="overviewStocks">
+                            {% for ticker in tickers_list %}
+                            <div class="stock-row">
+                                <div class="stock-name">
+                                    <span class="stock-monogram">{{ ticker.ticker[:2] }}</span>
+                                    <span>
+                                        <strong>{{ ticker.ticker }}</strong>
+                                        <small>{{ ticker.company_full_name }}</small>
+                                    </span>
+                                </div>
+
+                                <div class="stock-quote range-quote">
+                                    <strong><span class="range-tag positive">H</span> ₹{{ ticker.day_high }}</strong>
+                                    <small><span class="range-tag negative">L</span> ₹{{ ticker.day_low }}</small>
+                                    <small><span class="range-tag close-tag">C</span> ₹{{ ticker.day_close }}</small>
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="empty-state">No stocks on your watchlist yet.</div>
+                            {% endfor %}
                         </div>
                     </article>
                 </section>
-
-                <article class="panel watch-panel">
-                    <div class="panel-header">
-                        <div>
-                            <h2>On your watchlist</h2>
-                            <p>The companies you’re keeping an eye on.</p>
-                        </div>
-                        <a class="text-button" href="{{ url_for('watchlist') }}">View watchlist →</a>
-                    </div>
-                    <div class="stock-list" id="overviewStocks">
-    {% for ticker in tickers_list %}
-    <div class="stock-row">
-        <div class="stock-name">
-            <span class="stock-monogram">{{ ticker.ticker[:2] }}</span>
-            <span>
-                <strong>{{ ticker.ticker }}</strong>
-                <small>{{ ticker.company_full_name }}</small>
-            </span>
-        </div>
-
-        <div class="stock-quote range-quote">
-            <strong><span class="range-tag positive">H</span> ₹{{ ticker.day_high }}</strong>
-            <small><span class="range-tag negative">L</span> ₹{{ ticker.day_low }}</small>
-            <small><span class="range-tag close-tag">C</span> ₹{{ ticker.day_close }}</small>
-        </div>
-
-        <div class="gtt-control">
-            <span class="status-pill">{{ 'GTT on' if ticker.auto_execute else 'GTT off' }}</span>
-        </div>
+            </div>
+        </main>
     </div>
-    {% else %}
-    <div class="empty-state">No stocks on your watchlist yet.</div>
-    {% endfor %}
-</div>
-                </article>
-            </section>
-        </div>
-    </main>
-</div>
 
-<div class="toast" id="toast" role="status"><span>✳</span>
-    <div><strong id="toastTitle"></strong><small id="toastText"></small></div>
-    <button id="toastClose" aria-label="Dismiss">×</button>
-</div>
+    <div class="toast" id="toast" role="status"><span>✳</span>
+        <div><strong id="toastTitle"></strong><small id="toastText"></small></div>
+        <button id="toastClose" aria-label="Dismiss">×</button>
+    </div>
 </body>
+
 </html>

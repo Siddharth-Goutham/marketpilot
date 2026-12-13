@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en" data-theme="light">
+
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -11,66 +12,73 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
     <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </head>
+
 <body class="cardo-regular" data-page="news">
-<div class="app-shell">
-    <aside class="sidebar" id="sidebar">
-        <a class="brand" href="{{ url_for('dashboard') }}">
-            <span class="brand-mark">m<span>↗</span></span>
-            <span class="brand-copy"><strong>marketpilot</strong><small>MARKETS, IN PERSPECTIVE</small></span>
-        </a>
-        <div class="workspace-label">YOUR WORKSPACE</div>
-        <nav class="nav-list">
-            <a class="nav-link" href="{{ url_for('dashboard') }}"><span class="nav-icon">◫</span>Overview</a>
-            <a class="nav-link" href="{{ url_for('watchlist') }}"><span class="nav-icon">⌁</span>Watchlist<span class="nav-count">{{ '%02d' % tickers|length }}</span></a>
-            <a class="nav-link active" href="{{ url_for('market_stories') }}"><span class="nav-icon">▤</span>Market stories</a>
-            <a class="nav-link" href="{{ url_for('pricing') }}"><span class="nav-icon">₹</span>Pricing</a>
-            <a class="nav-link" href="{{ url_for('broker_connection') }}"><span class="nav-icon">⌘</span>Broker connection<span class="online-dot"></span></a>
-            <a class="nav-link" href="{{ url_for('profile', user_id=session['user_id']) }}"><span class="nav-icon">♙</span>Profile</a>
-        </nav>
-        <div class="sidebar-bottom">
-            <a class="user-chip" href="{{ url_for('profile', user_id=session['user_id']) }}">
-                <span class="avatar">{{ users.username.split()[0][0] }}{% if users.username.split()|length > 1 %}{{ users.username.split()[1][0] }}{% endif %}</span>
-                <span class="user-info"><strong>{{ users.username }}</strong><small>Personal workspace</small></span>
-                <span class="more">···</span>
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar">
+            <a class="brand" href="{{ url_for('dashboard') }}">
+                <span class="brand-mark">m<span>↗</span></span>
+                <span class="brand-copy"><strong>marketpilot</strong><small>MARKETS, IN PERSPECTIVE</small></span>
             </a>
-        </div>
-    </aside>
-
-    <main class="main-area">
-        <header class="topbar">
-            <button class="mobile-menu icon-button" id="menuToggle" aria-label="Open navigation">☰</button>
-            <div class="breadcrumb"><span>Workspace</span><b>/</b><strong>Market stories</strong></div>
-            <div class="top-actions">
-                {% if 'user_id' in session %}
-                <a class="text-button top-login" href="{{ url_for('logout') }}">Sign out</a>
-                {% else %}
-                <a class="text-button top-login" href="{{ url_for('auth') }}">Sign in</a>
-                {% endif %}
+            <div class="workspace-label">YOUR WORKSPACE</div>
+            <nav class="nav-list">
+                <a class="nav-link" href="{{ url_for('dashboard') }}"><span class="nav-icon">◫</span>Overview</a>
+                <a class="nav-link" href="{{ url_for('watchlist') }}"><span class="nav-icon">⌁</span>Watchlist<span
+                        class="nav-count">{{ '%02d' % tickers|length }}</span></a>
+                <a class="nav-link active" href="{{ url_for('market_stories') }}"><span class="nav-icon">▤</span>Market
+                    stories</a>
+                <a class="nav-link" href="{{ url_for('pricing') }}"><span class="nav-icon">₹</span>Pricing</a>
+                <a class="nav-link" href="{{ url_for('profile', user_id=session['user_id']) }}"><span
+                        class="nav-icon">♙</span>Profile</a>
+            </nav>
+            <div class="sidebar-bottom">
+                <a class="user-chip" href="{{ url_for('profile', user_id=session['user_id']) }}">
+                    <span class="avatar">{{ users.username.split()[0][0] }}{% if users.username.split()|length > 1 %}{{
+                        users.username.split()[1][0] }}{% endif %}</span>
+                    <span class="user-info"><strong>{{ users.username }}</strong><small>Personal
+                            workspace</small></span>
+                    <span class="more">···</span>
+                </a>
             </div>
-        </header>
+        </aside>
 
-        <div class="page-content">
-            <section class="view active">
-                <div class="page-intro">
-                    <p class="eyebrow">ONE COMPANY AT A TIME</p>
-                    <h1>Market stories</h1>
-                    <p class="subheading">News and sentiment, kept separate for every company you follow.</p>
+        <main class="main-area">
+            <header class="topbar">
+                <button class="mobile-menu icon-button" id="menuToggle" aria-label="Open navigation">☰</button>
+                <div class="breadcrumb"><span>Workspace</span><b>/</b><strong>Market stories</strong></div>
+                <div class="top-actions">
+                    {% if 'user_id' in session %}
+                    <a class="text-button top-login" href="{{ url_for('logout') }}">Sign out</a>
+                    {% else %}
+                    <a class="text-button top-login" href="{{ url_for('auth') }}">Sign in</a>
+                    {% endif %}
                 </div>
+            </header>
 
-                <div class="individual-news-list" id="individualNewsStatic">
-                    {% for stock in tickers %}
-                    <article class="panel company-news-card" id="{{ stock.ticker }}">
-                        <div class="company-news-head">
-                            <span class="stock-monogram">{{ stock.ticker[:2] }}</span>
-                            <div><strong>{{ stock.company_full_name }} ({{stock.ticker}})</strong></div>
-                            <button type="button" class="summarize-button">✦ Summarize</button>
-                        </div>
-                        <div class="company-articles">
-                            {% set count = namespace(value=0) %}
-                            {% for news in news_list if news.ticker == stock.ticker %}
+            <div class="page-content">
+                <section class="view active">
+                    <div class="page-intro">
+                        <p class="eyebrow">ONE COMPANY AT A TIME</p>
+                        <h1>Market stories</h1>
+                        <p class="subheading">News and sentiment, kept separate for every company you follow.</p>
+                    </div>
+
+                    <div class="individual-news-list" id="individualNewsStatic">
+                        {% for stock in tickers %}
+                        <article class="panel company-news-card" id="{{ stock.ticker }}">
+                            <div class="company-news-head">
+                                <span class="stock-monogram">{{ stock.ticker[:2] }}</span>
+                                <div><strong>{{ stock.company_full_name }} ({{stock.ticker}})</strong></div>
+                                <button type="button" class="summarize-button">✦ Summarize</button>
+                            </div>
+                            <div class="company-articles">
+                                {% set count = namespace(value=0) %}
+                                {% for news in news_list if news.ticker == stock.ticker %}
                                 {% set count.value = count.value + 1 %}
                                 <article class="company-article">
-                                    <span class="article-tone {{ news.sentiment_label|lower if news.sentiment_label else 'neutral' }}">{{ stock.ticker }}</span>
+                                    <span
+                                        class="article-tone {{ news.sentiment_label|lower if news.sentiment_label else 'neutral' }}">{{
+                                        stock.ticker }}</span>
                                     <strong>
                                         <a href="{{ news.link }}" target="_blank" rel="noopener noreferrer">
                                             {{ news.title }}
@@ -78,29 +86,32 @@
                                     </strong>
                                     {% if news.published_date %}
                                     <time>
-                                        {{ news.published_date.strftime('%d %b %Y') if news.published_date.strftime is defined else news.published_date }}
+                                        {{ news.published_date.strftime('%d %b %Y') if news.published_date.strftime is
+                                        defined else news.published_date }}
                                         {% if news.published_time %}
-                                            · {{ news.published_time.strftime('%I:%M %p') if news.published_time.strftime is defined else news.published_time }}
+                                        · {{ news.published_time.strftime('%I:%M %p') if news.published_time.strftime is
+                                        defined else news.published_time }}
                                         {% endif %}
                                     </time>
                                     {% endif %}
                                 </article>
-                            {% endfor %}
+                                {% endfor %}
 
-                            {% if count.value == 0 %}
+                                {% if count.value == 0 %}
                                 <p class="empty-state">No news stories cached for this ticker yet.</p>
-                            {% endif %}
+                                {% endif %}
+                            </div>
+                        </article>
+                        {% else %}
+                        <div class="panel empty-state">
+                            Your watchlist is empty. Add companies to see their market stories here.
                         </div>
-                    </article>
-                    {% else %}
-                    <div class="panel empty-state">
-                        Your watchlist is empty. Add companies to see their market stories here.
+                        {% endfor %}
                     </div>
-                    {% endfor %}
-                </div>
-            </section>
-        </div>
-    </main>
-</div>
+                </section>
+            </div>
+        </main>
+    </div>
 </body>
+
 </html>

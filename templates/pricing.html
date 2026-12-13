@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en" data-theme="light">
+
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -12,109 +13,117 @@
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </head>
-<body class="cardo-regular"
-      data-page="pricing"
-      data-current-plan="{{ users.subscription_tier or 'Nidhi' }}"
-      data-end-date="{{ users.subscription_end_date.strftime('%d %b %Y') if users.subscription_end_date else '' }}"><div class="app-shell">
-    <aside class="sidebar" id="sidebar">
-        <a class="brand" href="{{ url_for('dashboard') }}">
-            <span class="brand-mark">m<span>↗</span></span>
-            <span class="brand-copy"><strong>marketpilot</strong><small>MARKETS, IN PERSPECTIVE</small></span>
-        </a>
-        <div class="workspace-label">YOUR WORKSPACE</div>
-        <nav class="nav-list">
-            <a class="nav-link" href="{{ url_for('dashboard') }}"><span class="nav-icon">◫</span>Overview</a>
-            <a class="nav-link" href="{{ url_for('watchlist') }}"><span class="nav-icon">⌁</span>Watchlist<span class="nav-count">{{ '%02d' % tickers|length }}</span></a>
-            <a class="nav-link" href="{{ url_for('market_stories') }}"><span class="nav-icon">▤</span>Market stories</a>
-            <a class="nav-link active" href="{{ url_for('pricing') }}"><span class="nav-icon">₹</span>Pricing</a>
-            <a class="nav-link" href="{{ url_for('broker_connection') }}"><span class="nav-icon">⌘</span>Broker connection<span class="online-dot"></span></a>
-            <a class="nav-link" href="{{ url_for('profile', user_id=session['user_id']) }}"><span class="nav-icon">♙</span>Profile</a>
-        </nav>
-        <div class="sidebar-bottom">
-            <a class="user-chip" href="{{ url_for('profile', user_id=session['user_id']) }}">
-                <span class="avatar">{{ users.username.split()[0][0] }}{% if users.username.split()|length > 1 %}{{ users.username.split()[1][0] }}{% endif %}</span>
-                <span class="user-info"><strong>{{ users.username }}</strong><small>Personal workspace</small></span>
-                <span class="more">···</span>
+
+<body class="cardo-regular" data-page="pricing" data-current-plan="{{ users.subscription_tier or 'Nidhi' }}"
+    data-end-date="{{ users.subscription_end_date.strftime('%d %b %Y') if users.subscription_end_date else '' }}">
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar">
+            <a class="brand" href="{{ url_for('dashboard') }}">
+                <span class="brand-mark">m<span>↗</span></span>
+                <span class="brand-copy"><strong>marketpilot</strong><small>MARKETS, IN PERSPECTIVE</small></span>
             </a>
-        </div>
-    </aside>
-
-    <main class="main-area">
-        <header class="topbar">
-            <button class="mobile-menu icon-button" id="menuToggle" aria-label="Open navigation">☰</button>
-            <div class="breadcrumb"><span>Workspace</span><b>/</b><strong>Plans & pricing</strong></div>
-            <div class="top-actions">
-                {% if 'user_id' in session %}
-                <a class="text-button top-login" href="{{ url_for('logout') }}">Sign out</a>
-                {% else %}
-                <a class="text-button top-login" href="{{ url_for('auth') }}">Sign in</a>
-                {% endif %}
+            <div class="workspace-label">YOUR WORKSPACE</div>
+            <nav class="nav-list">
+                <a class="nav-link" href="{{ url_for('dashboard') }}"><span class="nav-icon">◫</span>Overview</a>
+                <a class="nav-link" href="{{ url_for('watchlist') }}"><span class="nav-icon">⌁</span>Watchlist<span
+                        class="nav-count">{{ '%02d' % tickers|length }}</span></a>
+                <a class="nav-link" href="{{ url_for('market_stories') }}"><span class="nav-icon">▤</span>Market
+                    stories</a>
+                <a class="nav-link active" href="{{ url_for('pricing') }}"><span class="nav-icon">₹</span>Pricing</a>
+                <a class="nav-link" href="{{ url_for('profile', user_id=session['user_id']) }}"><span
+                        class="nav-icon">♙</span>Profile</a>
+            </nav>
+            <div class="sidebar-bottom">
+                <a class="user-chip" href="{{ url_for('profile', user_id=session['user_id']) }}">
+                    <span class="avatar">{{ users.username.split()[0][0] }}{% if users.username.split()|length > 1 %}{{
+                        users.username.split()[1][0] }}{% endif %}</span>
+                    <span class="user-info"><strong>{{ users.username }}</strong><small>Personal
+                            workspace</small></span>
+                    <span class="more">···</span>
+                </a>
             </div>
-        </header>
+        </aside>
 
-        <div class="page-content">
-            <section class="view active">
-                <div class="page-intro pricing-intro">
-                    <p class="eyebrow">A PLAN FOR YOUR JOURNEY</p>
-                    <h1>Simple plans, clearer markets</h1>
-                    <p class="subheading">Pick the watchlist size that feels right for you. You can change plans any time.</p>
+        <main class="main-area">
+            <header class="topbar">
+                <button class="mobile-menu icon-button" id="menuToggle" aria-label="Open navigation">☰</button>
+                <div class="breadcrumb"><span>Workspace</span><b>/</b><strong>Plans & pricing</strong></div>
+                <div class="top-actions">
+                    {% if 'user_id' in session %}
+                    <a class="text-button top-login" href="{{ url_for('logout') }}">Sign out</a>
+                    {% else %}
+                    <a class="text-button top-login" href="{{ url_for('auth') }}">Sign in</a>
+                    {% endif %}
                 </div>
+            </header>
 
-                <div class="plan-grid">
-                    <article class="plan-card panel" data-plan-card="Nidhi">
-                        <div class="plan-kicker">A THOUGHTFUL START</div>
-                        <h2>Nidhi</h2>
-                        <p class="plan-description">For keeping a close eye on the companies that matter most.</p>
-                        <div class="plan-price"><strong>Free</strong><span>forever</span></div>
-                        <ul>
-                            <li>1 watchlist</li>
-                            <li>Track companies in one place</li>
-                            <li>Individual company news</li>
-                            <li class="excluded">Model estimate previews</li>
-                        </ul>
-                        <button class="button button-soft plan-button" data-plan="Nidhi">Choose Nidhi</button>
-                    </article>
+            <div class="page-content">
+                <section class="view active">
+                    <div class="page-intro pricing-intro">
+                        <p class="eyebrow">A PLAN FOR YOUR JOURNEY</p>
+                        <h1>Simple plans, clearer markets</h1>
+                        <p class="subheading">Pick the watchlist size that feels right for you. You can change plans any
+                            time.</p>
+                    </div>
 
-                    <article class="plan-card panel featured-plan" data-plan-card="Kuber">
-                        <span class="popular-label">MOST POPULAR</span>
-                        <div class="plan-kicker">ROOM TO DIVERSIFY</div>
-                        <h2>Kuber</h2>
-                        <p class="plan-description">For following a few different themes and strategies.</p>
-                        <div class="plan-price"><strong>₹99</strong><span>/ month</span></div>
-                        <ul>
-                        <li>Up to <strong>3 watchlists</strong></li>
-                        <li>Organize companies by your goals</li>
-                        <li>Individual company news</li>
-                        <li class="excluded">Model estimates for tracked stocks</li>
-                        </ul>
-                        <button class="button button-primary plan-button" data-plan="Kuber">Choose Kuber</button>
-                    </article>
+                    <div class="plan-grid">
+                        <article class="plan-card panel" data-plan-card="Nidhi">
+                            <div class="plan-kicker">A THOUGHTFUL START</div>
+                            <h2>Nidhi</h2>
+                            <p class="plan-description">For keeping a close eye on the companies that matter most.</p>
+                            <div class="plan-price"><strong>Free</strong><span>forever</span></div>
+                            <ul>
+                                <li>1 watchlist</li>
+                                <li>Track companies in one place</li>
+                                <li>Individual company news</li>
+                                <li class="excluded">Model estimate previews</li>
+                            </ul>
+                            <button class="button button-soft plan-button" data-plan="Nidhi">Choose Nidhi</button>
+                        </article>
 
-                    <article class="plan-card panel profitable-plan" data-plan-card="Lakshmi">
-                        <span class="popular-label profitable-label">PROFITABLE</span>
-                        <div class="plan-kicker">SPACE TO GROW</div>
-                        <h2>Lakshmi</h2>
-                        <p class="plan-description">For building as many focused watchlists as you need.</p>
-                        <div class="plan-price"><strong>₹149</strong><span>/ month</span></div>
-                        <ul>
-                            <li>Up to <strong>7 watchlists</strong></li>
-                            <li>Organize companies your way</li>
-                            <li>Individual company news</li>
-                            <li>Model estimates for tracked stocks</li>
-                        </ul>
-                        <button class="button button-primary plan-button" data-plan="Lakshmi">Choose Lakshmi</button>
-                    </article>
-                </div>
+                        <article class="plan-card panel featured-plan" data-plan-card="Kuber">
+                            <span class="popular-label">MOST POPULAR</span>
+                            <div class="plan-kicker">ROOM TO DIVERSIFY</div>
+                            <h2>Kuber</h2>
+                            <p class="plan-description">For following a few different themes and strategies.</p>
+                            <div class="plan-price"><strong>₹99</strong><span>/ month</span></div>
+                            <ul>
+                                <li>Up to <strong>3 watchlists</strong></li>
+                                <li>Organize companies by your goals</li>
+                                <li>Individual company news</li>
+                                <li class="excluded">Model estimates for tracked stocks</li>
+                            </ul>
+                            <button class="button button-primary plan-button" data-plan="Kuber">Choose Kuber</button>
+                        </article>
 
-<p class="pricing-note">Test mode via Razorpay. Your selected plan is saved to your account, and no real charges are processed.</p>
-            </section>
-        </div>
-    </main>
-</div>
+                        <article class="plan-card panel profitable-plan" data-plan-card="Lakshmi">
+                            <span class="popular-label profitable-label">PROFITABLE</span>
+                            <div class="plan-kicker">SPACE TO GROW</div>
+                            <h2>Lakshmi</h2>
+                            <p class="plan-description">For building as many focused watchlists as you need.</p>
+                            <div class="plan-price"><strong>₹149</strong><span>/ month</span></div>
+                            <ul>
+                                <li>Up to <strong>7 watchlists</strong></li>
+                                <li>Organize companies your way</li>
+                                <li>Individual company news</li>
+                                <li>Model estimates for tracked stocks</li>
+                            </ul>
+                            <button class="button button-primary plan-button" data-plan="Lakshmi">Choose
+                                Lakshmi</button>
+                        </article>
+                    </div>
 
-<div class="toast" id="toast" role="status"><span>✳</span>
-    <div><strong id="toastTitle"></strong><small id="toastText"></small></div>
-    <button id="toastClose" aria-label="Dismiss">×</button>
-</div>
+                    <p class="pricing-note">Test mode via Razorpay. Your selected plan is saved to your account, and no
+                        real charges are processed.</p>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <div class="toast" id="toast" role="status"><span>✳</span>
+        <div><strong id="toastTitle"></strong><small id="toastText"></small></div>
+        <button id="toastClose" aria-label="Dismiss">×</button>
+    </div>
 </body>
+
 </html>

@@ -12,7 +12,7 @@ function safeGet(key, fallback = '') {
 function safeSet(key, value) {
     try {
         localStorage.setItem(key, value);
-    } catch {}
+    } catch { }
 }
 
 function numericPrice(value) {
@@ -43,13 +43,25 @@ function displayDate() {
 document.documentElement.dataset.theme = 'light';
 
 /* Toast Notifications */
-function showToast(title, message) {
+function showToast(title, message, options = {}) {
     const toast = $('#toast');
 
     if (!toast) return;
 
-    $('#toastTitle').textContent = title;
-    $('#toastText').textContent = message;
+    const titleEl = $('#toastTitle');
+    const textEl = $('#toastText');
+
+    titleEl.textContent = title;
+    textEl.textContent = message;
+
+    if (options.linkHref && options.linkText) {
+        textEl.appendChild(document.createTextNode(' '));
+        const link = document.createElement('a');
+        link.className = 'text-button';
+        link.href = options.linkHref;
+        link.textContent = options.linkText;
+        textEl.appendChild(link);
+    }
 
     toast.classList.add('show');
 
@@ -57,59 +69,7 @@ function showToast(title, message) {
 
     showToast.timer = setTimeout(() => {
         toast.classList.remove('show');
-    }, 3600);
-}
-
-/* Activity Logging */
-function logActivity(title, detail) {
-    const panel = $('#activityPanel');
-
-    if (!panel) return;
-
-    $('#activityEmpty')?.remove();
-
-    const row = document.createElement('div');
-    row.className = 'activity-row';
-    row.innerHTML = `
-        <span class="activity-icon sync">✳</span>
-        <div class="activity-main">
-            <strong></strong>
-            <span></span>
-        </div>
-        <span class="activity-time">Just now</span>
-        <span class="status-pill">Updated</span>
-    `;
-
-    $('.activity-main strong', row).textContent = title;
-    $('.activity-main span', row).textContent = detail;
-
-    panel.prepend(row);
-}
-
-/* Modal Openers */
-function openGtt(symbol, currentPrice = 0) {
-    const dialog = $('#gttModal');
-
-    if (!dialog) return;
-
-    window.pendingGttSymbol = symbol;
-
-    $('#gttCompanyCopy').textContent =
-        `Set trigger, limit, and quantity for ${symbol}. You choose the actual order prices.`;
-
-    $('#gttSide').value = 'BUY';
-    $('#gttQuantity').value = 1;
-
-    const estimate = currentPrice ? currentPrice * 1.01 : 0;
-
-    $('#gttSuggested').textContent = currentPrice
-        ? `Model estimate: ${money(estimate)} · edit either price as needed`
-        : 'No current price reference available.';
-
-    $('#gttTrigger').value = estimate ? estimate.toFixed(2) : '';
-    $('#gttLimit').value = estimate ? estimate.toFixed(2) : '';
-
-    dialog.showModal();
+    }, options.duration || 3600);
 }
 
 /* Page Initializers */
@@ -329,6 +289,11 @@ document.addEventListener('click', e => {
         })
             .then(async res => {
                 const data = await res.json();
+                if (res.status === 403 || data.upgrade_required) {
+                    const err = new Error(data.error || 'Model estimates are available exclusively on the Lakshmi plan.');
+                    err.upgradeRequired = true;
+                    throw err;
+                }
                 if (!res.ok || data.error) {
                     throw new Error(data.error || `Server error (${res.status})`);
                 }
@@ -353,7 +318,15 @@ document.addEventListener('click', e => {
                 );
             })
             .catch(err => {
-                showToast('Prediction failed', err.message);
+                if (err.upgradeRequired) {
+                    showToast(
+                        'Lakshmi plan required',
+                        err.message,
+                        { linkHref: '/pricing', linkText: 'Upgrade to Lakshmi →', duration: 6000 }
+                    );
+                } else {
+                    showToast('Prediction failed', err.message);
+                }
                 predict.textContent = 'Predict';
             })
             .finally(() => {
@@ -362,76 +335,6 @@ document.addEventListener('click', e => {
 
         return;
     }
-
-    const setup = e.target.closest('[data-setup]');
-    if (setup) {
-        const symbol = setup.dataset.setup;
-        const row = setup.closest('.full-stock-row');
-        const priceText = row?.querySelector('.stock-quote strong')?.textContent;
-
-        openGtt(symbol, numericPrice(priceText));
-        return;
-    }
-});
-
-/* GTT Switch */
-document.addEventListener('change', e => {
-    if (!e.target.matches('.gtt-switch')) return;
-
-    const row = e.target.closest('[data-symbol]');
-    const symbol = row?.dataset.symbol;
-
-    if (!symbol) return;
-
-    if (e.target.checked) {
-        e.target.checked = false;
-        const priceText = row.querySelector('.stock-quote strong')?.textContent;
-        openGtt(symbol, numericPrice(priceText));
-    } else {
-        showToast('GTT paused', `${symbol} alert turned off.`);
-    }
-});
-
-/* GTT Form Submission */
-$('#gttForm')?.addEventListener('submit', e => {
-    e.preventDefault();
-
-    const symbol = window.pendingGttSymbol;
-    if (!symbol) return;
-
-    const trigger = Number($('#gttTrigger').value);
-    const limit = Number($('#gttLimit').value);
-    const quantity = Number($('#gttQuantity').value);
-    const side = $('#gttSide').value;
-
-    if (!trigger || !limit || !Number.isInteger(quantity) || quantity < 1) {
-        return;
-    }
-
-    if (side === 'BUY' && limit > trigger) {
-        showToast(
-            'Check limit price',
-            'For a buy-below order, limit must be at or below trigger price.'
-        );
-        return;
-    }
-
-    if (side === 'SELL' && limit < trigger) {
-        showToast(
-            'Check limit price',
-            'For a sell-above order, limit must be at or above trigger price.'
-        );
-        return;
-    }
-
-    $('#gttModal').close();
-
-    logActivity(
-        'GTT setup saved',
-        `${symbol} · ${side === 'BUY' ? 'Buy' : 'Sell'} ${quantity} at ${money(limit)} (trigger ${money(trigger)})`
-    );
-
-    showToast('GTT setup saved', `${symbol} alert is set.`);
 });
 
 /* Sidebar */
@@ -442,11 +345,6 @@ $('#menuToggle')?.addEventListener('click', () => {
 /* Toast Close */
 $('#toastClose')?.addEventListener('click', () => {
     $('#toast')?.classList.remove('show');
-});
-
-/* Broker Connection */
-$('#refreshToken')?.addEventListener('click', () => {
-    showToast('Broker connection', 'Status verified.');
 });
 
 /* Page Initialization */

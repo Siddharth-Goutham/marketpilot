@@ -12,3 +12,5 @@ vaderSentiment>=3.3.2
 psycopg2-binary>=2.9.10
 razorpay
 setuptools
+APScheduler>=3.10.4
+tzdata>=2024.1

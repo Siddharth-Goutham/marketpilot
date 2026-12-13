@@ -1,17 +1,33 @@
 from flask import Flask, render_template, session, request, redirect, url_for, flash, jsonify
 from werkzeug.security import check_password_hash, generate_password_hash
-from sqlalchemy import event
-from datetime import datetime,timedelta
+from sqlalchemy import event, select
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+from apscheduler.schedulers.background import BackgroundScheduler
+from apscheduler.triggers.cron import CronTrigger
+from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 from core import prediction
 from model import db, User, Watchlist, NewsCache
 import yfinance as yf
+from core.notifier import send_daily_news_emails
+import requests
+import atexit
+import hmac
+import logging
 import os
+import tempfile
 from dotenv import load_dotenv
+
 load_dotenv(override=True)
 
 import razorpay
 
 app = Flask(__name__)
+logger = logging.getLogger(__name__)
+IST_TZ = ZoneInfo("Asia/Kolkata")
+_sentiment_analyzer = SentimentIntensityAnalyzer()
+_scheduler = None
+_scheduler_lock_fd = None
 
 razorpay_client = razorpay.Client(
     auth=(os.getenv("RAZORPAY_KEY_ID", ""), os.getenv("RAZORPAY_KEY_SECRET", ""))
@@ -22,6 +38,8 @@ SUBSCRIPTION_PLANS = {
     "Kuber": 9900,     # ₹99 / month
     "Lakshmi": 14900,  # ₹149 / month
 }
+
+TIER_WATCHLIST_LIMITS = {"Nidhi": 1, "Kuber": 3, "Lakshmi": 7}
 
 _PLAN_ID_CACHE = {}
 
@@ -91,6 +109,12 @@ def _get_or_create_plan_id(plan_name: str) -> str:
     _PLAN_ID_CACHE[plan_name] = plan["id"]
     return plan["id"]
 
+def run_morning_news_and_notify():
+    news_summary = refresh_all_watchlist_news()
+    with app.app_context():
+        email_summary = send_daily_news_emails()
+    return {**news_summary, **email_summary}
+
 def _sync_user_subscription(user):
     if (
         user
@@ -102,6 +126,178 @@ def _sync_user_subscription(user):
         user.subscription_status = "expired"
         user.razorpay_subscription_id = None
         db.session.commit()
+
+
+def refresh_all_watchlist_news():
+    """Fetch fresh GNews headlines and VADER sentiment for all unique watchlist tickers."""
+    gnews_api_key = os.getenv("GNEWS_API_KEY", "").strip()
+    with app.app_context():
+        tickers = [
+            t for t in db.session.scalars(select(Watchlist.ticker).distinct()).all() if t
+        ]
+        summary = {
+            "tickers_total": len(tickers),
+            "tickers_updated": 0,
+            "articles_saved": 0,
+            "errors": [],
+        }
+
+        if not tickers:
+            return summary
+
+        if not gnews_api_key:
+            msg = "GNEWS_API_KEY is missing; skipping news refresh."
+            logger.warning(msg)
+            summary["errors"].append(msg)
+            return summary
+
+        for ticker in tickers:
+            try:
+                response = requests.get(
+                    "https://gnews.io/api/v4/search",
+                    params={
+                        "q": ticker,
+                        "lang": "en",
+                        "country": "in",
+                        "max": 10,
+                        "sortby": "publishedAt",
+                        "apikey": gnews_api_key,
+                    },
+                    timeout=10,
+                )
+                response.raise_for_status()
+                articles = response.json().get("articles", [])
+
+                NewsCache.query.filter_by(ticker=ticker).delete()
+                saved_for_ticker = 0
+                for article in articles:
+                    title = (article.get("title") or "").strip()
+                    link = (article.get("url") or "").strip()
+                    if not title or not link:
+                        continue
+
+                    raw_date = article.get("publishedAt", "")
+                    try:
+                        dt = (
+                            datetime.fromisoformat(raw_date.replace("Z", "+00:00"))
+                            if raw_date
+                            else datetime.now(IST_TZ)
+                        )
+                        if dt.tzinfo is None:
+                            dt = dt.replace(tzinfo=timezone.utc)
+                        dt_ist = dt.astimezone(IST_TZ)
+                    except Exception:
+                        dt_ist = datetime.now(IST_TZ)
+
+                    score = round(float(_sentiment_analyzer.polarity_scores(title)["compound"]), 4)
+                    if score >= 0.05:
+                        label = "Positive"
+                    elif score <= -0.05:
+                        label = "Watch"
+                    else:
+                        label = "Neutral"
+
+                    db.session.add(
+                        NewsCache(
+                            ticker=ticker,
+                            title=title[:500],
+                            link=link[:500],
+                            sentiment_score=score,
+                            sentiment_label=label,
+                            published_date=dt_ist.date(),
+                            published_time=dt_ist.time().replace(microsecond=0),
+                        )
+                    )
+                    saved_for_ticker += 1
+
+                db.session.commit()
+                summary["tickers_updated"] += 1
+                summary["articles_saved"] += saved_for_ticker
+            except Exception as exc:
+                db.session.rollback()
+                logger.exception("Failed to refresh news for %s", ticker)
+                summary["errors"].append(f"{ticker}: {exc}")
+
+        return summary
+
+
+def _acquire_scheduler_lock() -> bool:
+    """Acquire a non-blocking process lock so only one worker schedules daily jobs."""
+    global _scheduler_lock_fd
+    if _scheduler_lock_fd is not None:
+        return True
+
+    lock_path = os.path.join(tempfile.gettempdir(), "marketpilot_news_scheduler.lock")
+    fd = None
+    try:
+        fd = os.open(lock_path, os.O_CREAT | os.O_RDWR)
+        if os.name == "nt":
+            import msvcrt
+            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        _scheduler_lock_fd = fd
+        return True
+    except OSError:
+        if fd is not None:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+        return False
+
+
+def _shutdown_scheduler():
+    global _scheduler, _scheduler_lock_fd
+    if _scheduler is not None:
+        try:
+            if _scheduler.running:
+                _scheduler.shutdown(wait=False)
+        except Exception:
+            pass
+        _scheduler = None
+    if _scheduler_lock_fd is not None:
+        try:
+            if os.name == "nt":
+                import msvcrt
+                os.lseek(_scheduler_lock_fd, 0, os.SEEK_SET)
+                msvcrt.locking(_scheduler_lock_fd, msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(_scheduler_lock_fd, fcntl.LOCK_UN)
+        except OSError:
+            pass
+        try:
+            os.close(_scheduler_lock_fd)
+        except OSError:
+            pass
+        _scheduler_lock_fd = None
+
+
+def init_news_scheduler():
+    """Start the daily 8:00 PM IST BackgroundScheduler once per host/reloader."""
+    global _scheduler
+    if _scheduler is not None and _scheduler.running:
+        return _scheduler
+    if os.getenv("DISABLE_SCHEDULER") == "1":
+        return None
+    if not _acquire_scheduler_lock():
+        return None
+
+    scheduler = BackgroundScheduler(timezone=IST_TZ)
+    scheduler.add_job(
+        run_morning_news_and_notify,
+        trigger=CronTrigger(hour=8, minute=0, timezone=IST_TZ),
+        id="daily_watchlist_news_refresh",
+        replace_existing=True,
+        coalesce=True,
+        misfire_grace_time=3600,
+    )
+    scheduler.start()
+    _scheduler = scheduler
+    atexit.register(_shutdown_scheduler)
+    return _scheduler
 
 
 @app.before_request
@@ -148,7 +344,7 @@ def auth():
                 email=email,
                 phone=phone,
                 password=generate_password_hash(password),
-                token_date=datetime.now(),
+                account_creation_date=datetime.now(timezone.utc),
                 subscription_tier="Nidhi",
             )
             db.session.add(new_user)
@@ -204,8 +400,8 @@ def dashboard():
 
     subscription_tier = users.subscription_tier if users and users.subscription_tier else "Nidhi"
     member_since = (
-        users.token_date.strftime("%b %Y")
-        if users and users.token_date
+        users.account_creation_date.strftime("%b %Y")
+        if users and users.account_creation_date
         else "Active"
     )
 
@@ -239,11 +435,19 @@ def watchlist():
                 user_id=session["user_id"], ticker=company_symbol
             ).first()
             if not existing:
+                tier = users.subscription_tier if users and users.subscription_tier else "Nidhi"
+                limit = TIER_WATCHLIST_LIMITS.get(tier, 1)
+                current_count = Watchlist.query.filter_by(user_id=session["user_id"]).count()
+                if current_count >= limit:
+                    flash(
+                        f"Your {tier} plan allows up to {limit} {'stock' if limit == 1 else 'stocks'} on your watchlist. Upgrade your plan to add more."
+                    )
+                    return redirect(url_for("watchlist"))
+
                 new_ticker = Watchlist(
                     user_id=session["user_id"],
                     ticker=company_symbol,
                     company_full_name=company_full_name,
-                    auto_execute=0,
                 )
                 db.session.add(new_ticker)
                 db.session.commit()
@@ -274,6 +478,18 @@ def delete_stock(ticker):
 def predict(ticker):
     if "user_id" not in session:
         return jsonify({"error": "Unauthorized"}), 401
+
+    user = db.session.get(User, session["user_id"])
+    if not user or user.subscription_tier != "Lakshmi":
+        return (
+            jsonify(
+                {
+                    "error": "Model estimates are available exclusively on the Lakshmi plan.",
+                    "upgrade_required": True,
+                }
+            ),
+            403,
+        )
 
     try:
         result = prediction.predict_ticker(ticker)
@@ -388,7 +604,6 @@ def verify_subscription():
         user.subscription_status = "active"
         user.subscription_start_date = user.subscription_start_date or now
         user.subscription_end_date = user.subscription_end_date or (now + timedelta(days=30))
-        user.token_date = now
         db.session.commit()
 
     return jsonify(
@@ -399,13 +614,22 @@ def verify_subscription():
         }
     )
 
-@app.route("/broker_connection")
-def broker_connection():
-    if "user_id" not in session:
-        return redirect(url_for("auth"))
-    users = User.query.filter_by(id=session["user_id"]).first()
-    tickers = Watchlist.query.filter_by(user_id=session["user_id"]).all()
-    return render_template("broker-connection.html", users=users, tickers=tickers)
+
+@app.route("/tasks/refresh-news", methods=["POST"])
+def trigger_refresh_news():
+    cron_secret = os.getenv("CRON_SECRET", "").strip()
+    if not cron_secret:
+        return jsonify({"error": "CRON_SECRET is not configured"}), 500
+
+    auth_header = request.headers.get("Authorization", "")
+    bearer_token = auth_header[7:].strip() if auth_header.startswith("Bearer ") else ""
+    provided_secret = request.headers.get("X-Cron-Secret", "").strip() or bearer_token
+
+    if not provided_secret or not hmac.compare_digest(provided_secret, cron_secret):
+        return jsonify({"error": "Unauthorized"}), 401
+
+    summary = run_morning_news_and_notify()
+    return jsonify({"status": "ok", **summary}), 200
 
 
 @app.route("/profile/<int:user_id>", methods=["POST", "GET"])
@@ -435,5 +659,11 @@ def profile(user_id):
     return render_template("profile.html", users=user, tickers=tickers)
 
 
+if __name__ != "__main__":
+    if os.environ.get("FLASK_DEBUG") != "1" or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+        init_news_scheduler()
+
 if __name__ == "__main__":
+    if os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+        init_news_scheduler()
     app.run(debug=True)

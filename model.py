@@ -1,5 +1,5 @@
 from flask_sqlalchemy import SQLAlchemy
-from datetime import datetime,time
+from datetime import datetime, time, timezone
 
 db = SQLAlchemy()
 
@@ -38,15 +38,10 @@ class User(db.Model):
     #     default=True
     # )
 
-    zerodha_access_token=db.Column(
-        db.String(255),
-        nullable=True
-    )
-
-    token_date = db.Column(
-        db.Date,
-        nullable=True
-    )
+    account_creation_date=db.Column(
+        db.DateTime,
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False)
 
     subscription_tier = db.Column(
         db.String(20),
@@ -107,21 +102,6 @@ class Watchlist(db.Model):
 
     company_full_name=db.Column(
                 db.String(100),
-    )
-
-    auto_execute = db.Column(
-        db.Boolean,
-        default=False
-    )
-
-    gtt_trigger_price=db.Column(
-            db.Numeric(12, 2),
-            nullable=True
-    )
-
-    gtt_quantity=db.Column(
-            db.Integer,
-            nullable=True
     )
 
     user = db.relationship(
